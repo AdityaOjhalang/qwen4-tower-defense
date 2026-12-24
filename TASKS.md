@@ -16,7 +16,7 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 | 9 | First playable: page, server, canvas, mouse | index.html, serve.js, src/ui/ | medium | done (try 1) |
 | 10 | HUD: build bar, tower panel, pause, speed, touch | src/ui/ | hard | done (try 2) |
 | 11 | Graphics: particles, effects, polish | src/ui/ | medium | done (try 3) |
-| 12 | Sound made in code | src/ui/sound.js | easy | |
+| 12 | Sound made in code | src/ui/sound.js | easy | done (try 1) |
 | 13 | Map share codes | src/mapcode.js | hard | |
 | 14 | Map editor | src/ui/editor.js | hard | |
 | 15 | Bot and balance report | src/bot.js, tools/balance.js | hard | |

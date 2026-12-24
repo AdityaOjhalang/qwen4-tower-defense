@@ -125,6 +125,9 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, actions }) {
       case 'sell':
         actions.sell();
         break;
+      case 'sound':
+        actions.toggleSound();
+        break;
       case 'cancel':
         if (ui.selectedType !== null) actions.chooseType(null); // cancel the building first
         else ui.panelTowerId = null; // otherwise close the panel

@@ -38,7 +38,8 @@ export function hoverAction(pointerType, selected) {
 
 // What a keydown does: { action, preventDefault } or null for "nothing at
 // all". action is 'pause', 'type' (with index 0..5 for keys 1..6), 'wave',
-// 'speed', 'upgrade', 'sell', 'cancel' or null. A held key repeats with
+// 'speed', 'upgrade', 'sell', 'sound' (M toggles the sound), 'cancel' or
+// null. A held key repeats with
 // repeat: true and those repeats do nothing, so one press is exactly one
 // action however long the key is held. Space always asks for preventDefault
 // (it also stops a focused button from being pressed again), even on the
@@ -60,6 +61,7 @@ export function keyAction(ev) {
   if (lower === 'f') return { action: 'speed' };
   if (lower === 'u') return { action: 'upgrade' };
   if (lower === 'x') return { action: 'sell' };
+  if (lower === 'm') return { action: 'sound' };
   if (key === 'Escape') return { action: 'cancel' };
   return null;
 }

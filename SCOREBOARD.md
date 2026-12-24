@@ -18,3 +18,4 @@
 | 11 graphics + particles | medium | 1 | FAIL | 11.5* | Very good for a coder that cannot see: nice enemies, rocks, effects, smooth, all technical checks right. But Cannon and Sniper are dark on dark and hardly visible, the ground looks like a checkerboard, ponds have hard frames. | Visibility: it cannot check what it draws |
 | 11 graphics + particles | medium | 2 | FAIL | 13.5* | Towers, ground and ponds now look really good. But moving the next-wave text broke the sideways phone view: the longer the text, the smaller the map (48 to 29 px per cell). Ponds spill almost half a cell over land. | Layout with long text at 844 x 390 |
 | 11 graphics + particles | medium | 3 | PASS | 9.5* | Fixed: narrow side bar, map size no longer depends on text, ponds stay on water cells. | - |
+| 12 sound | easy | 1 | PASS | 8* | Nothing. Clean code, silent when muted, paused or without audio. (I cannot hear it: checked by numbers only.) | - |

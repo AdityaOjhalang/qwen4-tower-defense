@@ -5,7 +5,7 @@
 // heavy lifting lives in terrain.js, towers.js, enemies.js and effects.js.
 // Reads game state, never changes it.
 
-import { ENEMIES } from '../data.js';
+import { ENEMIES, TOWERS } from '../data.js';
 import { ensureTerrain } from './terrain.js';
 import { drawTower } from './towers.js';
 import { drawEnemy } from './enemies.js';
@@ -18,6 +18,30 @@ const TAU = Math.PI * 2;
 
 function flying(e) {
   return ENEMIES[e.type]?.flying === true;
+}
+
+// The overlay data for drawOverlay: the range of the tower in the panel
+// (panelTowerId) and the build preview (selectedType on previewCell). Reads
+// the game and the UI state, changes nothing.
+export function buildOverlay(game, panelTowerId, selectedType, previewCell) {
+  const st = game.state;
+  const overlay = { selected: null, preview: null };
+  if (panelTowerId !== null) {
+    const t = st.towers.find((x) => x.id === panelTowerId);
+    if (t) {
+      overlay.selected = { c: t.c, r: t.r,
+        range: TOWERS[t.type].levels[t.level - 1].range, color: TOWERS[t.type].color };
+    }
+  }
+  if (selectedType !== null && previewCell !== null) {
+    overlay.preview = {
+      c: previewCell.c, r: previewCell.r,
+      type: selectedType,
+      range: TOWERS[selectedType].levels[0].range,
+      ok: game.grid.isBuildable(previewCell.c, previewCell.r),
+    };
+  }
+  return overlay;
 }
 
 // The range circle of the tower in the panel, and the build preview

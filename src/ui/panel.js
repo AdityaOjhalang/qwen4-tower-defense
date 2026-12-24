@@ -8,7 +8,7 @@ import {
   upgradeInfo, sellInfo, modeButtons, modeLabel, statLines, nextLevelLines, panelPosition,
 } from './hud.js';
 
-export function createPanel({ ui, toast, cellToClient, getLayout }) {
+export function createPanel({ ui, toast, cellToClient, getLayout, playSound = () => {} }) {
   const panelEl = document.getElementById('panel');
   const panelTitleEl = document.getElementById('panel-title');
   const panelLevelEl = document.getElementById('panel-level');
@@ -42,7 +42,8 @@ export function createPanel({ ui, toast, cellToClient, getLayout }) {
   function doUpgrade() {
     if (ui.panelTowerId === null) return;
     const res = ui.game.command({ type: 'upgrade', id: ui.panelTowerId });
-    if (!res.ok) toast(res.error);
+    if (!res.ok) { toast(res.error); playSound('refused'); return; }
+    playSound('upgrade');
   }
 
   function doSell() {
@@ -50,8 +51,10 @@ export function createPanel({ ui, toast, cellToClient, getLayout }) {
     const res = ui.game.command({ type: 'sell', id: ui.panelTowerId });
     if (!res.ok) {
       toast(res.error);
+      playSound('refused');
       return;
     }
+    playSound('sell');
     ui.panelTowerId = null; // selling closes the panel
   }
 
