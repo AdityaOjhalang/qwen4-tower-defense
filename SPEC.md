@@ -139,3 +139,15 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 - Many shots at once must not hurt: at most 12 sounds at the same time, the same sound at most every 50 ms, everything through one master volume and a compressor.
 - `#sound` turns sound on and off (`aria-pressed`, text or label says the state). The choice is kept in `localStorage`. Muted means nothing is played at all. Paused or hidden page: no sounds.
 - For checking: `window.td.sound = { enabled, active, log }`: `active` is the number of sounds playing now, `log` the names of the last 50 sounds started (`shot-arrow`, `shot-cannon`, ..., `splash`, `kill`, `boss-kill`, `leak`, `build`, `upgrade`, `sell`, `refused`, `wave-start`, `wave-clear`, `won`, `lost`).
+
+## 12. Map editor (src/ui/editor.js)
+- `#edit` opens the editor (`#editor`), `#editor-close` goes back. The running game is paused meanwhile and is still there afterwards.
+- `.tile-btn` with `data-tile` (`.`, `_`, `#`, `~`, `S`, `G`), the chosen one has class `selected`. Click, tap or drag paints with mouse and finger. A fast drag leaves no gaps. A new goal replaces the old one. A fifth spawn is refused with the reason.
+- `#ed-cols` and `#ed-rows` (number fields): change the size within the limits, keeping what still fits, counted from the top left. New cells are ground.
+- `#ed-name`: the map name. `#ed-status`: says live whether the map is valid or what is wrong. `#ed-play` starts a new game on this map, `disabled` while the map is not valid.
+- `#ed-undo`, `#ed-redo` (also Ctrl+Z, Ctrl+Y): one stroke, resize, clear or load is one step, at least 50 steps. `#ed-clear`: all ground.
+- `#ed-code`: read-only field with the share code of the current map, empty while not valid. `#ed-copy` copies it. `#ed-input` + `#ed-load`: load a pasted code. A bad code shows the reason and changes nothing.
+- A page address ending in `#map=CODE` starts the game on that map. A bad code there gives a message and the normal first map.
+- The draft is kept in `localStorage`, broken or missing storage is no problem. Names and codes come from strangers: never put them into HTML.
+- For checking: `window.td.editor = { open, map, cellToClient(c, r) }` (`map` is a copy of the map being edited).
+- Works from 360 x 640 up without page scrolling, touch targets at least 40 px.
