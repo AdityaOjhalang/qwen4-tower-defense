@@ -4,6 +4,7 @@ import { playBot } from '../src/bot.js';
 import { exportReplay, runReplay } from '../src/save.js';
 import { Grid } from '../src/grid.js';
 import { Game } from '../src/game.js';
+import { MAPS } from '../src/maps.js';
 import { TOWERS } from '../src/data.js';
 
 // --- helpers ---------------------------------------------------------------
@@ -53,6 +54,57 @@ const MIX_WAVES = [
   [{ type: 'mini', count: 8, gap: 20, delay: 0 },
    { type: 'runner', count: 4, gap: 30, delay: 60 }],
 ];
+
+// Three pure wave sets for the different-builds test: only flyers, only a
+// dense swarm of splitters, minis and runners, only armoured tanks and
+// bosses. The smart bot reads the coming waves, so the three builds must
+// clearly differ.
+const FLY_ONLY = [
+  [{ type: 'flyer', count: 8, gap: 30, delay: 0 }],
+  [{ type: 'flyer', count: 10, gap: 26, delay: 0 },
+   { type: 'flyer', count: 6, gap: 34, delay: 120 }],
+  [{ type: 'flyer', count: 12, gap: 24, delay: 0 }],
+  [{ type: 'flyer', count: 10, gap: 26, delay: 0 },
+   { type: 'flyer', count: 8, gap: 30, delay: 100 }],
+  [{ type: 'flyer', count: 14, gap: 22, delay: 0 },
+   { type: 'flyer', count: 8, gap: 30, delay: 90 }],
+  [{ type: 'flyer', count: 12, gap: 24, delay: 0 },
+   { type: 'flyer', count: 10, gap: 28, delay: 80 }],
+];
+const SWARM_ONLY = [
+  [{ type: 'mini', count: 10, gap: 18, delay: 0 }],
+  [{ type: 'splitter', count: 6, gap: 40, delay: 0 },
+   { type: 'mini', count: 8, gap: 18, delay: 60 }],
+  [{ type: 'runner', count: 12, gap: 20, delay: 0 },
+   { type: 'mini', count: 8, gap: 18, delay: 100 }],
+  [{ type: 'splitter', count: 8, gap: 35, delay: 0 },
+   { type: 'mini', count: 12, gap: 16, delay: 40 }],
+  [{ type: 'mini', count: 16, gap: 15, delay: 0 },
+   { type: 'splitter', count: 6, gap: 40, delay: 80 }],
+  [{ type: 'runner', count: 14, gap: 18, delay: 0 },
+   { type: 'splitter', count: 8, gap: 32, delay: 60 },
+   { type: 'mini', count: 12, gap: 16, delay: 120 }],
+];
+const ARMOR_ONLY = [
+  [{ type: 'tank', count: 4, gap: 60, delay: 0 }],
+  [{ type: 'tank', count: 6, gap: 55, delay: 0 }],
+  [{ type: 'tank', count: 5, gap: 50, delay: 0 },
+   { type: 'boss', count: 1, gap: 0, delay: 120 }],
+  [{ type: 'tank', count: 8, gap: 45, delay: 0 }],
+  [{ type: 'tank', count: 6, gap: 50, delay: 0 },
+   { type: 'boss', count: 1, gap: 0, delay: 150 }],
+  [{ type: 'tank', count: 9, gap: 42, delay: 0 },
+   { type: 'boss', count: 2, gap: 300, delay: 100 }],
+];
+
+// The kinds one game built, as a { kind: count } histogram.
+function builtKinds(r) {
+  const h = {};
+  for (const e of r.game.log) {
+    if (e.cmd.type === 'build') h[e.cmd.tower] = (h[e.cmd.tower] || 0) + 1;
+  }
+  return h;
+}
 
 function summary(r) {
   return [r.phase, r.wave, r.lives, r.ticks, r.towers];
@@ -151,28 +203,57 @@ test('arrows only ever builds and upgrades arrow towers', () => {
 });
 
 test('smart builds a mixed defence, upgrades and builds during waves', () => {
-  // Five waves with money to spare: long enough for the good cells near the
-  // path to fill up, so upgrading becomes the better buy.
-  const waves = MIX_WAVES.concat([
-    [{ type: 'tank', count: 3, gap: 55, delay: 0 },
-     { type: 'flyer', count: 4, gap: 45, delay: 40 }],
-    [{ type: 'mini', count: 10, gap: 18, delay: 0 },
-     { type: 'grunt', count: 6, gap: 25, delay: 60 }],
-  ]);
-  const r = playBot({ map: testMap(), seed: 8, skill: 'smart', waves, money: 600 });
-  const st = r.game.state;
-  const builds = r.game.log.filter((e) => e.cmd.type === 'build');
-  const ups = r.game.log.filter((e) => e.cmd.type === 'upgrade');
-  assert.ok(builds.length >= 3, `smart should build, built ${builds.length}`);
-  assert.ok(ups.length >= 1, 'smart should upgrade');
-  // It builds while the waves run, not only at tick 0.
-  assert.ok(builds.some((e) => e.tick > 0), 'smart builds during waves');
-  // Every command it sent is one the game accepts as a player.
-  for (const entry of r.game.log) {
-    assert.ok(['build', 'upgrade', 'sell', 'target', 'startWave'].includes(entry.cmd.type));
+  // The four real maps with the normal 20 waves. SPEC section 13: the smart
+  // bot mixes towers for what comes next, at least 3 kinds in every normal
+  // game. Money and lives are the defaults, like a real player has.
+  for (const map of MAPS) {
+    for (const seed of [1, 2]) {
+      const where = `${map.name} seed ${seed}`;
+      const r = playBot({ map, seed, skill: 'smart' });
+      const st = r.game.state;
+      const builds = r.game.log.filter((e) => e.cmd.type === 'build');
+      const ups = r.game.log.filter((e) => e.cmd.type === 'upgrade');
+      const kinds = new Set(builds.map((e) => e.cmd.tower));
+      assert.ok(kinds.size >= 3,
+        `${where}: a mixed defence means at least 3 kinds, built ${[...kinds].sort().join(', ')}`);
+      assert.ok(ups.length >= 1, `${where}: smart should upgrade`);
+      // It builds while the waves run, not only at tick 0.
+      assert.ok(builds.some((e) => e.tick > 0), `${where}: smart builds during waves`);
+      // Every command it sent is one the game accepts as a player.
+      for (const entry of r.game.log) {
+        assert.ok(['build', 'upgrade', 'sell', 'target', 'startWave'].includes(entry.cmd.type));
+      }
+      assert.ok(st.towers.every((t) => t.level >= 1 && t.level <= 3));
+      assert.ok(r.phase === 'won' || r.phase === 'lost');
+    }
   }
-  assert.ok(st.towers.every((t) => t.level >= 1 && t.level <= 3));
-  assert.ok(r.phase === 'won' || r.phase === 'lost');
+});
+
+test('smart builds for what comes next: different waves give different builds', () => {
+  // The same map and seed, three pure wave sets: only flyers, only a dense
+  // swarm, only armoured enemies. The bot reads the waves, so the builds
+  // must clearly differ.
+  const map = testMap();
+  for (const seed of [1, 2]) {
+    const flyGame = playBot({ map, seed, skill: 'smart', waves: FLY_ONLY, money: 60, lives: 60 });
+    const swarmGame = playBot({ map, seed, skill: 'smart', waves: SWARM_ONLY, money: 60, lives: 60 });
+    const armorGame = playBot({ map, seed, skill: 'smart', waves: ARMOR_ONLY, money: 60, lives: 60 });
+    const fly = builtKinds(flyGame);
+    const swarm = builtKinds(swarmGame);
+    const armor = builtKinds(armorGame);
+    // A ground-only tower can never touch a flyer: the cannon stays home.
+    assert.equal(fly.cannon ?? 0, 0,
+      `seed ${seed}: the cannon cannot hit flyers, but it was built`);
+    // The three builds are clearly different, pairwise.
+    assert.notDeepEqual(fly, swarm, `seed ${seed}: flyer and swarm builds must differ`);
+    assert.notDeepEqual(fly, armor, `seed ${seed}: flyer and armour builds must differ`);
+    assert.notDeepEqual(swarm, armor, `seed ${seed}: swarm and armour builds must differ`);
+    // Every game built something and ended on its feet.
+    for (const [name, r, h] of [['fly', flyGame, fly], ['swarm', swarmGame, swarm], ['armour', armorGame, armor]]) {
+      assert.ok(Object.keys(h).length >= 1, `seed ${seed}: the ${name} game built nothing`);
+      assert.ok(r.phase === 'won' || r.phase === 'lost', `seed ${seed}: the ${name} game`);
+    }
+  }
 });
 
 // --- limits and edge maps --------------------------------------------------------

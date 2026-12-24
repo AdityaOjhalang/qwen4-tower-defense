@@ -19,6 +19,6 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 | 12 | Sound made in code | src/ui/sound.js | easy | done (try 1) |
 | 13 | Map share codes | src/mapcode.js | hard | done (try 2) |
 | 14 | Map editor | src/ui/editor.js | hard | done (try 2) |
-| 15 | Bot and balance report | src/bot.js, tools/balance.js | hard | |
+| 15 | Bot and balance report | src/bot.js, tools/balance.js | hard | done (try 2) |
 | 16 | Balance tuning with the bot | src/data.js | medium | |
 | 17 | Menu, save/load/replay buttons, final fixes | src/ui/ | medium | |

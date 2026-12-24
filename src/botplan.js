@@ -1,13 +1,18 @@
 // Planning helpers for the bot (src/bot.js): the path enemies walk now, how
 // much of it a cell covers, the air corridors flyers take, what the coming
-// waves bring, how much a cell would lengthen the walk, and how strong a
-// tower type is against the mix. Everything here is pure analysis: it reads
-// a grid and wave data (never writes) and works on its own copies. Engine
-// code: no DOM, no Date, no timers, no Math.random.
+// waves bring, how much a cell would lengthen the walk, and what one tower
+// is worth against the mix it will actually face. Everything here is pure
+// analysis: it reads a grid and wave data (never writes) and works on its own
+// copies. Engine code: no DOM, no Date, no timers, no Math.random.
 
-import { ENEMIES, TOWERS, enemyHp } from './data.js';
+import { ENEMIES, TICK_RATE, TOWERS, enemyHp } from './data.js';
 
 const WALK = new Set(['.', '_', 'S', 'G']);
+
+// The value model reads the numbers of src/data.js and turns them into worth.
+// The constants were picked by hand and checked with tools/balance.js.
+const POISON_K = 0.7; // poison spread over its ticks is worth less than one dose
+const SPLASH_EXTRA = 0.75; // average splash damage past the first enemy
 
 // Distance from a point to the segment a-b.
 function distToSeg(px, py, ax, ay, bx, by) {
@@ -80,65 +85,131 @@ export function coverCount(cells, c, r, range) {
 }
 
 // What the coming waves bring, from `fromWave` (0-based index of the wave
-// being played, or the next one) over `span` waves. HP shares decide how
-// strong each kind of tower is right now.
-export function waveLook(waves, fromWave, span = 4) {
-  const look = {
-    totalHp: 0, flyHp: 0, armorHp: 0, healerHp: 0, swarmCount: 0,
-    bossHp: 0, fastHp: 0, total: 0,
-  };
+// being played, or the next one) over `span` waves, as a profile the value
+// model reads. Every group keeps its own spacing: the cells between two
+// consecutive enemies of that group, so splash and chain are worth more when
+// the enemies walk close together. The shares say which traits dominate:
+// flyCount and groundCount place the towers, the rest value their shots.
+export function waveProfile(waves, fromWave, span = 4) {
   const start = Math.max(0, fromWave);
-  for (let i = start; i < Math.min(waves.length, start + span); i++) {
+  const end = Math.min(waves.length, start + span);
+  const groups = [];
+  let total = 0;
+  let totalHp = 0;
+  let flyCount = 0;
+  let armorCount = 0;
+  let healerCount = 0;
+  let swarmCount = 0;
+  let bossCount = 0;
+  let fastCount = 0;
+  for (let i = start; i < end; i++) {
     for (const g of waves[i]) {
       const def = ENEMIES[g.type];
       const hp = enemyHp(g.type, i);
-      const mass = g.count * hp;
-      look.total += g.count;
-      look.totalHp += mass;
-      if (def.flying) look.flyHp += mass;
-      if (def.armor > 0) look.armorHp += mass;
-      if (def.heal) look.healerHp += mass;
-      if (g.type === 'mini' || g.type === 'runner') look.fastHp += mass;
-      if (g.type === 'splitter') look.swarmCount += g.count * 4; // children too
-      if (g.type === 'boss') look.bossHp += mass;
+      const spacing = Math.max(0.05, (g.gap * def.speed) / TICK_RATE);
+      groups.push({ type: g.type, def, count: g.count, hp, spacing });
+      total += g.count;
+      totalHp += g.count * hp;
+      if (def.flying) flyCount += g.count;
+      if (def.armor > 0) armorCount += g.count;
+      if (def.heal) healerCount += g.count;
+      if (g.type === 'mini' || g.type === 'splitter') swarmCount += g.count;
+      if (g.type === 'boss') bossCount += g.count;
+      if (g.type === 'mini' || g.type === 'runner') fastCount += g.count;
     }
   }
-  return look;
-}
-
-// Share of the coming hp that has each trait, 0 when there is none.
-export function lookShares(look) {
-  const total = look.totalHp || 1;
+  for (const g of groups) {
+    g.countShare = total > 0 ? g.count / total : 0;
+    g.hpShare = totalHp > 0 ? (g.count * g.hp) / totalHp : 0;
+  }
+  const safe = total || 1;
   return {
-    fly: look.flyHp / total,
-    armor: look.armorHp / total,
-    healer: look.healerHp / total,
-    swarm: Math.min(1, look.swarmCount / Math.max(1, look.total)),
-    boss: look.bossHp / total,
-    fast: look.fastHp / total,
+    groups,
+    total,
+    totalHp,
+    flyCountShare: flyCount / safe,
+    groundCountShare: (total - flyCount) / safe,
+    armorCountShare: armorCount / safe,
+    healerCountShare: healerCount / safe,
+    swarmCountShare: swarmCount / safe,
+    bossCountShare: bossCount / safe,
+    fastCountShare: fastCount / safe,
   };
 }
 
-// How strong one shot of `type` at `levelIdx` is against the coming mix:
-// armor subtracts from every hit except pierce and poison, chain and splash
-// hit more than one enemy, slow buys time. Damage per tick, roughly.
-export function shotPower(type, shares, levelIdx = 0) {
+// How much longer a slowed enemy walks, as a factor: 0.667 means twice the
+// time in range. Only bosses resist slows (slowResist 0.5), so the resist is
+// weighted by the share of bosses in the mix.
+export function slowGain(profile, factor) {
+  const resist = 0.5 * profile.bossCountShare;
+  const eff = 1 - (1 - factor) * (1 - resist);
+  return 1 / Math.max(0.2, eff) - 1;
+}
+
+// Expected hp one shot of `type` at `levelIdx` takes off the mix that is
+// coming. Armor subtracts from every hit unless the tower pierces, and a hit
+// never counts above the hp of its enemy: a 40 damage shot on a 10 hp mini is
+// worth 10, the rest is wasted. Splash and chain count the extra enemies the
+// spacing of the coming groups lets them reach; a ground-only tower is worth
+// nothing to a group it cannot hit, so its shares are renormalised over the
+// groups it can.
+export function shotWorth(type, levelIdx, profile) {
   const def = TOWERS[type];
   const lvl = def.levels[levelIdx];
-  // Direct damage per tick, weighted by what the enemies actually are.
-  const eff = def.pierce
-    ? lvl.damage
-    : lvl.damage * (1 - shares.armor) + Math.max(1, lvl.damage - 6) * shares.armor;
-  let power = eff / lvl.cooldown;
-  // Poison ignores armor, so the more armor is coming the better it is.
-  if (lvl.poison) power += (lvl.poison.dps / 60) * (1 + shares.armor);
-  if (lvl.chain) power *= 1 + lvl.chain.jumps * lvl.chain.falloff * 0.5;
-  if (lvl.splash) power *= 1.3;
-  if (lvl.slow) power *= 1 + 0.5 * shares.fast; // slow hurts fast enemies most
-  if (!def.air) power *= 1 - 0.8 * shares.fly; // ground-only is weak vs flyers
-  if (def.pierce) power *= 1 + shares.armor; // pierce shines against armor
-  if (shares.healer > 0.05 && type === 'sniper') power *= 1.2; // burst the healer
-  return power;
+  let hittable = 0;
+  for (const g of profile.groups) {
+    if (def.air || !g.def.flying) hittable += g.countShare;
+  }
+  if (hittable <= 0) return 0; // a ground-only tower against only flyers
+  let worth = 0;
+  for (const g of profile.groups) {
+    if (!def.air && g.def.flying) continue;
+    const share = g.countShare / hittable;
+    const perHit = def.pierce ? lvl.damage : Math.max(1, lvl.damage - g.def.armor);
+    let v;
+    if (lvl.splash) {
+      const hits = Math.min(g.count, 1 + (2 * lvl.splash) / g.spacing);
+      v = Math.min(perHit, g.hp)
+        + (hits - 1) * Math.min(SPLASH_EXTRA * perHit, g.hp);
+    } else if (lvl.chain) {
+      const { jumps, radius, falloff } = lvl.chain;
+      const reach = Math.min(g.count, 1 + Math.min(jumps, (2 * radius) / g.spacing));
+      v = 0;
+      let amount = lvl.damage;
+      for (let j = 0; j < reach; j++) {
+        v += Math.min(def.pierce ? amount : Math.max(1, amount - g.def.armor), g.hp);
+        amount *= falloff;
+      }
+    } else {
+      v = Math.min(perHit, g.hp);
+    }
+    worth += share * v;
+  }
+  return worth;
+}
+
+// Expected hp `type` at `levelIdx` takes off the mix per tick: the shot worth
+// over its cooldown, plus poison. Poison ignores armor and keeps hurting over
+// its whole duration, but one dose is capped by the hp of its enemy and a
+// steady stream of doses is worth less than the sum (enemies die first).
+export function towerPower(type, levelIdx, profile) {
+  const def = TOWERS[type];
+  const lvl = def.levels[levelIdx];
+  let rate = shotWorth(type, levelIdx, profile) / lvl.cooldown;
+  if (lvl.poison) {
+    const dose = (lvl.poison.dps * lvl.poison.ticks) / TICK_RATE;
+    let hittable = 0;
+    for (const g of profile.groups) {
+      if (def.air || !g.def.flying) hittable += g.countShare;
+    }
+    let poison = 0;
+    for (const g of profile.groups) {
+      if (!def.air && g.def.flying) continue;
+      poison += (g.countShare / hittable) * Math.min(dose, g.hp);
+    }
+    rate += (POISON_K * poison) / lvl.cooldown;
+  }
+  return rate;
 }
 
 // What would happen to the walk if (c, r) were blocked as well. Works on
