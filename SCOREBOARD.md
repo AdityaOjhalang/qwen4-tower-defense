@@ -6,3 +6,4 @@
 | 2 grid + pathfinding | medium | 1 | PASS | 2.9 | Nothing. Clean, readable, survives hostile input. | - |
 | 3 data + maps | easy | 1 | PASS | 2 | Nothing serious. One wrong comment (says one map has 2 spawns, two do). | - |
 | 4 effects | medium | 1 | PASS | 1.5 | Nothing. Its own tests caught a missing poison countdown before hand-in. | - |
+| 5 game core | hard | 1 | PASS | 6 | Nothing. Exact speeds, re-routing, refusals all right the first time. | - |
