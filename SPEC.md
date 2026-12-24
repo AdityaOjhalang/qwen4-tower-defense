@@ -115,3 +115,13 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 - Element ids: `#game` (the canvas), `#money`, `#lives`, `#wave` (their text contains the number), `#start` (start wave), `#banner` (won / lost message, hidden otherwise), `#again` (play again, inside the banner). Tower buttons: `.tower-btn` with `data-tower="arrow"` and so on; the chosen one has class `selected`; too expensive ones have class `poor`.
 - For checking and debugging: `window.td = { game, cellToClient(c, r), clientToCell(x, y) }`. `game` is always the running game (a getter). `cellToClient` gives the centre of a cell as `{ x, y }` in page pixels, `clientToCell` gives `{ c, r }` or `null` outside the map.
 - Files: `src/ui/main.js` (start, loop, wiring), `src/ui/view.js` (size, cell <-> pixel), `src/ui/render.js` (drawing). Later: `hud.js`, `particles.js`, `sound.js`, `editor.js`, `menu.js`.
+
+## 9. HUD and controls (src/ui/hud.js)
+- Pick a tower: with no tower type chosen, a click or tap on a tower selects it. `#panel` shows its name, level and numbers (damage, range, shots per second, and its special effect), and for the next level what gets better. Its range is drawn on the map. A click on empty ground, `#close` or Escape closes it. Selling closes it. `#panel` never covers the selected tower and never leaves the window.
+- In the panel: `#upgrade` (text has the price; `disabled` at the top level or without enough money, updates live while money changes), `#sell` (text has the refund), four `.mode-btn` with `data-mode`, the active one has class `selected`.
+- `#pause` stops and continues the game. While paused, the player can still build, upgrade, sell and start a wave. `#speed` goes 1x, 2x, 4x, 1x; its text shows the speed. The game pauses by itself when the page is hidden, and does not jump ahead when it comes back.
+- `#next` shows which enemies come in the next wave and how many.
+- Refused actions show the reason in `#toast` for about 2 seconds.
+- Mouse: moving over the map with a tower type chosen shows the tower and its range at that cell, green if allowed, red if not. A click builds, and the type stays chosen for the next one. Right click, Escape or a second click on the button ends building.
+- Touch: the first tap on a cell only shows that preview. A second tap on the same cell builds. A tap on another cell moves the preview. Dragging moves the preview with the finger, lifting the finger does not build.
+- Keys: 1 to 6 choose a tower type, Space pause, N start wave, F speed, U upgrade, X sell, Escape cancel.
