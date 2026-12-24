@@ -44,6 +44,7 @@ export function createTowerButtons({ ui, towerTypes }) {
     // exactly once and does not also press the focused button again.
     btn.addEventListener('click', (ev) => {
       if (ev.detail > 0) btn.blur();
+      if (ui.readOnly) return; // the building controls are off during a replay
       chooseType(ui.selectedType === type ? null : type);
     });
     towersEl.append(btn);
@@ -58,11 +59,13 @@ export function createTowerButtons({ ui, towerTypes }) {
     update();
   }
 
-  // Called every frame: the affordability depends on the money.
+  // Called every frame: the affordability depends on the money, and during a
+  // replay the buttons are switched off altogether.
   function update() {
     const money = ui.game.state.money;
     for (const btn of buttons) {
       const type = btn.dataset.tower;
+      btn.disabled = ui.readOnly === true;
       btn.classList.toggle('selected', ui.selectedType === type);
       btn.classList.toggle('poor', money < TOWERS[type].levels[0].cost);
     }

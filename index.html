@@ -15,18 +15,22 @@
       <span class="stat"><span class="stat-label">Wave</span> <b id="wave">0/20</b></span>
       <div id="next" aria-live="polite"></div>
       <span id="topbar-spacer"></span>
-      <button id="pause" type="button">Pause</button>
-      <button id="speed" type="button">1x</button>
+      <button id="pause" type="button" aria-label="Pause the game" title="Pause the game (Space)">Pause</button>
+      <button id="speed" type="button" aria-label="Game speed: 1x" title="Game speed: 1x (F)">1x</button>
       <button id="sound" type="button" aria-pressed="true" aria-label="Sound: on">🔊</button>
-      <button id="edit" type="button">Edit</button>
+      <button id="menu-btn" type="button" aria-label="Open the menu" title="Open the menu">Menu</button>
     </header>
     <div id="map">
       <canvas id="game"></canvas>
+      <div id="replay-bar" hidden>
+        <span id="replay-text" role="status"></span>
+        <button id="replay-exit" type="button" aria-label="Leave the replay">Leave replay</button>
+      </div>
       <div id="panel" hidden>
         <div id="panel-head">
           <span id="panel-title"></span>
           <span id="panel-level"></span>
-          <button id="close" type="button" aria-label="Close">×</button>
+          <button id="close" type="button" aria-label="Close the tower panel" title="Close the tower panel (Escape)">×</button>
         </div>
         <div id="panel-stats"></div>
         <div id="panel-next"></div>
@@ -36,24 +40,52 @@
           <button id="sell" type="button"></button>
         </div>
       </div>
-      <div id="toast" hidden></div>
       <div id="banner" hidden>
         <h2 id="banner-msg"></h2>
-        <button id="again" type="button">Play again</button>
+        <div id="banner-stats"></div>
+        <div id="banner-buttons">
+          <button id="again" type="button" aria-label="Play again on the same map">Play again</button>
+          <button id="watch" type="button" aria-label="Watch a replay of this game">Watch replay</button>
+          <button id="copy-replay" type="button" aria-label="Copy the replay text of this game">Copy replay</button>
+        </div>
       </div>
     </div>
     <footer id="footer">
       <div id="towers"></div>
-      <button id="start" type="button">Start wave</button>
+      <button id="start" type="button" aria-label="Start the next wave" title="Start the next wave (N)">Start wave</button>
     </footer>
+  </div>
+  <div id="menu" role="dialog" aria-modal="true" aria-label="Start menu" hidden>
+    <div id="menu-card">
+      <h1 id="menu-title">Tower Defense</h1>
+      <div id="menu-maps" role="group" aria-label="Choose a map"></div>
+      <div id="menu-seed">
+        <label id="seed-label" for="seed">Seed</label>
+        <input id="seed" type="text" inputmode="numeric" placeholder="random"
+               aria-label="Seed: a whole number from 0 to 4294967295, empty for a random one"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div id="menu-buttons">
+        <button id="play" type="button" aria-label="Play on the chosen map">Play</button>
+        <button id="continue" type="button" hidden aria-label="Continue the saved game">Continue</button>
+        <button id="resume" type="button" hidden aria-label="Resume the game">Resume</button>
+        <button id="edit" type="button" aria-label="Edit the map">Edit map</button>
+        <button id="load-replay" type="button" aria-label="Load a replay">Load replay</button>
+      </div>
+      <div id="replay-load" hidden>
+        <input id="replay-input" type="text" placeholder="Paste a replay"
+               aria-label="Replay text" autocomplete="off" spellcheck="false">
+        <button id="replay-go" type="button" aria-label="Play the pasted replay">Play replay</button>
+      </div>
+    </div>
   </div>
   <div id="editor" hidden>
     <div id="ed-side">
       <div id="ed-top">
         <input id="ed-name" type="text" placeholder="Map name" aria-label="Map name" autocomplete="off" spellcheck="false">
-        <input id="ed-cols" type="number" min="8" max="24" step="1" inputmode="numeric" placeholder="Cols" aria-label="Columns">
-        <input id="ed-rows" type="number" min="6" max="16" step="1" inputmode="numeric" placeholder="Rows" aria-label="Rows">
-        <button id="editor-close" type="button">Close</button>
+        <label class="ed-dim"><span class="ed-dim-name">Cols</span><input id="ed-cols" type="number" min="8" max="24" step="1" inputmode="numeric"></label>
+        <label class="ed-dim"><span class="ed-dim-name">Rows</span><input id="ed-rows" type="number" min="6" max="16" step="1" inputmode="numeric"></label>
+        <button id="editor-close" type="button" aria-label="Close the editor">Close</button>
       </div>
       <div id="ed-status" role="status"></div>
       <div id="ed-tiles">
@@ -65,16 +97,16 @@
         <button class="tile-btn" data-tile="G" type="button"><span class="tile-swatch" aria-hidden="true"></span>Goal</button>
       </div>
       <div id="ed-actions">
-        <button id="ed-undo" type="button">Undo</button>
-        <button id="ed-redo" type="button">Redo</button>
-        <button id="ed-clear" type="button">Clear</button>
-        <button id="ed-play" type="button">Play</button>
+        <button id="ed-undo" type="button" aria-label="Undo">Undo</button>
+        <button id="ed-redo" type="button" aria-label="Redo">Redo</button>
+        <button id="ed-clear" type="button" aria-label="Clear the map">Clear</button>
+        <button id="ed-play" type="button" aria-label="Play this map">Play</button>
       </div>
       <div id="ed-share">
-        <input id="ed-code" type="text" readonly placeholder="Share code">
-        <button id="ed-copy" type="button">Copy</button>
-        <input id="ed-input" type="text" placeholder="Paste a code" autocomplete="off" spellcheck="false">
-        <button id="ed-load" type="button">Load</button>
+        <input id="ed-code" type="text" readonly placeholder="Share code" aria-label="Share code of this map">
+        <button id="ed-copy" type="button" aria-label="Copy the share code">Copy</button>
+        <input id="ed-input" type="text" placeholder="Paste a code" aria-label="Pasted map code" autocomplete="off" spellcheck="false">
+        <button id="ed-load" type="button" aria-label="Load the pasted code">Load</button>
       </div>
       <div id="ed-msg" role="status"></div>
     </div>
@@ -82,6 +114,7 @@
       <canvas id="ed-canvas"></canvas>
     </div>
   </div>
+  <div id="toast" hidden></div>
   <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

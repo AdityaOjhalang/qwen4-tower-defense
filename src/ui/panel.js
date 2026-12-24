@@ -31,7 +31,7 @@ export function createPanel({ ui, toast, cellToClient, getLayout, playSound = ()
     btn.textContent = label;
     btn.addEventListener('click', (ev) => {
       if (ev.detail > 0) btn.blur();
-      if (ui.panelTowerId === null) return;
+      if (ui.readOnly || ui.panelTowerId === null) return; // no acting on a replay
       const res = ui.game.command({ type: 'target', id: ui.panelTowerId, mode });
       if (!res.ok) toast(res.error);
     });
@@ -40,14 +40,14 @@ export function createPanel({ ui, toast, cellToClient, getLayout, playSound = ()
   }
 
   function doUpgrade() {
-    if (ui.panelTowerId === null) return;
+    if (ui.readOnly || ui.panelTowerId === null) return;
     const res = ui.game.command({ type: 'upgrade', id: ui.panelTowerId });
     if (!res.ok) { toast(res.error); playSound('refused'); return; }
     playSound('upgrade');
   }
 
   function doSell() {
-    if (ui.panelTowerId === null) return;
+    if (ui.readOnly || ui.panelTowerId === null) return;
     const res = ui.game.command({ type: 'sell', id: ui.panelTowerId });
     if (!res.ok) {
       toast(res.error);
@@ -98,6 +98,7 @@ export function createPanel({ ui, toast, cellToClient, getLayout, playSound = ()
   // the texts and moves the panel next to the tower.
   function update() {
     const st = ui.game.state;
+    if (ui.readOnly) ui.panelTowerId = null; // the panel is off during a replay
     if (st.phase === 'won' || st.phase === 'lost') ui.panelTowerId = null;
     if (ui.panelTowerId !== null
       && !st.towers.some((t) => t.id === ui.panelTowerId)) {

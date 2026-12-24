@@ -1,10 +1,11 @@
-// The map editor page: the #editor overlay, the #edit button, painting,
-// tools, undo and share codes. Map rules live in editmap.js, the preview
-// drawing in editview.js. Opening pauses the running game and leaves it
-// there; #ed-play starts a new game on a copy of the draft, so editing
-// later never touches a running game. The draft is kept in localStorage
-// (broken or missing storage is no problem). Names and codes come from
-// strangers and only ever go into textContent or .value.
+// The map editor page: the #editor overlay, painting, tools, undo and share
+// codes. #edit lives in the start menu now and opens this over it; closing
+// goes back to where it was opened (menu.js shows the menu again). Map rules
+// live in editmap.js, the preview drawing in editview.js. Opening pauses the
+// running game and leaves it there; #ed-play starts a new game on a copy of
+// the draft, so editing later never touches a running game. The draft is kept
+// in localStorage (broken or missing storage is no problem). Names and codes
+// come from strangers and only ever go into textContent or .value.
 
 import { validateMap } from '../grid.js';
 import { encodeMap, decodeMap } from '../mapcode.js';
@@ -18,7 +19,7 @@ import {
 const DRAFT_KEY = 'td-editor-draft-1';
 const MSG_MS = 2500;
 
-export function createEditor({ ui, setPaused, getBaseMap, onPlay }) {
+export function createEditor({ ui, setPaused, getBaseMap, onPlay, onClosed }) {
   const $ = (id) => document.getElementById(id);
   const overlay = $('editor');
   const canvas = $('ed-canvas');
@@ -143,6 +144,8 @@ export function createEditor({ ui, setPaused, getBaseMap, onPlay }) {
     overlay.hidden = true;
     saveDraft();
     setPaused(wasPaused);
+    // Back to where the editor was opened: the menu when it came from there.
+    if (typeof onClosed === 'function') onClosed();
   }
 
   const isOpen = () => opened;
@@ -289,21 +292,4 @@ export function createEditor({ ui, setPaused, getBaseMap, onPlay }) {
   };
 
   return { open, close, isOpen };
-}
-
-// Wires the editor to the page: the #edit button in the top bar, the pause
-// state of the running game and starting a new game from the draft.
-export function wireEditor({ ui, refreshPauseBtn, startGame }) {
-  const editor = createEditor({
-    ui,
-    setPaused: (v) => { ui.paused = v; refreshPauseBtn(); },
-    getBaseMap: () => ui.game.map,
-    onPlay: (map) => { editor.close(); startGame(map); },
-  });
-  const editBtn = document.getElementById('edit');
-  editBtn.addEventListener('click', (ev) => {
-    if (ev.detail > 0) editBtn.blur();
-    editor.open();
-  });
-  return editor;
 }

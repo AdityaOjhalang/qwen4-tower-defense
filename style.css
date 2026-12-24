@@ -45,7 +45,7 @@ html, body {
 #pause,
 #speed,
 #sound,
-#edit {
+#menu-btn {
   flex: 0 0 auto;
   min-width: 44px;
   min-height: 40px;
@@ -63,7 +63,7 @@ html, body {
 #pause:hover,
 #speed:hover,
 #sound:hover,
-#edit:hover { background: #2a3342; }
+#menu-btn:hover { background: #2a3342; }
 
 /* The sound button: a square 40 x 40 px icon next to pause and speed. Its
    aria-label and title say the state ("Sound: on" / "Sound: off"). */
@@ -87,8 +87,8 @@ html, body {
   .stat b { font-size: 12px; margin-left: 2px; }
   #pause,
   #speed { padding: 4px 6px; font-size: 12px; }
-  /* A compact Edit button so the top bar still fits one row on 360 px. */
-  #edit { padding: 4px 5px; font-size: 11px; min-width: 34px; }
+  /* A compact Menu button so the top bar still fits one row on 360 px. */
+  #menu-btn { padding: 4px 5px; font-size: 11px; min-width: 34px; }
   #next { order: 10; flex: 1 1 100%; text-align: center; }
 }
 
@@ -152,6 +152,9 @@ html, body {
 .tower-cost { color: #ffd54f; font-weight: 600; font-size: 11px; }
 .tower-btn.selected { border-color: #ffd54f; background: #2a3342; }
 .tower-btn.poor { opacity: 0.45; }
+/* During a replay the building controls are switched off. */
+.tower-btn:disabled,
+#start:disabled { opacity: 0.4; cursor: default; }
 
 #start {
   flex: 0 1 auto;
@@ -291,24 +294,31 @@ html, body {
 #sell { background: #7a3b30; }
 #sell:hover { background: #8f4a3d; }
 
+/* The message of a refused action or of the menu. It sits above everything
+   (the map, the menu, the editor, the banner) and wraps instead of cutting a
+   reason short on a phone. */
 #toast {
-  position: absolute;
+  position: fixed;
   left: 50%;
   bottom: 12px;
   transform: translateX(-50%);
-  max-width: 90%;
+  z-index: 60;
+  width: max-content;
+  max-width: min(92vw, 460px);
   padding: 8px 14px;
   background: #3a2430;
   border: 1px solid #6e4256;
   border-radius: 10px;
   color: #f3d7e0;
   font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
   pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
+/* The end of a game: the title, the three numbers (kills, waves, money
+   earned) and the three buttons. It scrolls inside itself when the window is
+   too small, so the page never scrolls. */
 #banner {
   position: absolute;
   inset: 0;
@@ -316,21 +326,35 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  background: rgba(10, 12, 17, 0.85);
+  gap: 14px;
+  background: rgba(10, 12, 17, 0.88);
   text-align: center;
-  padding: 16px;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 #banner[hidden] { display: none; }
 #toast[hidden] { display: none; }
 
-#banner h2 { margin: 0; font-size: 26px; }
+#banner h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 
-#again {
+#banner-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  color: #c6cdd6;
+  font-size: 15px;
+}
+
+#banner-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+#again,
+#watch,
+#copy-replay {
   min-height: 44px;
-  padding: 10px 24px;
-  background: #2e7d4f;
+  padding: 10px 18px;
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -341,7 +365,23 @@ html, body {
   touch-action: manipulation;
 }
 
+#again { background: #2e7d4f; }
 #again:hover { background: #35915c; }
+#watch { background: #2c5c86; }
+#watch:hover { background: #356fa1; }
+#copy-replay { background: #1f2733; border: 1px solid #2c3644; }
+#copy-replay:hover { background: #2a3342; }
+
+/* A phone: the banner stays readable and every button keeps its 44 px. */
+@media (max-width: 560px) {
+  #banner { gap: 10px; padding: 12px; }
+  #banner h2 { font-size: 19px; }
+  #banner-stats { font-size: 13px; gap: 2px 12px; }
+  #banner-buttons { gap: 8px; }
+  #again,
+  #watch,
+  #copy-replay { flex: 1 1 100%; padding: 8px 10px; font-size: 14px; }
+}
 
 /* Narrow screens: the start button drops to its own row so the six tower
    buttons keep at least 40 px each. */
@@ -414,10 +454,13 @@ html, body {
 }
 
 /* The three fields and the Close button share one row even at 360 px:
-   the name field gives up space first, the map keeps the rest. */
+   the name field gives up space first, the map keeps the rest. The two size
+   fields keep their visible names ("Cols", "Rows") next to the numbers. */
 #ed-name { flex: 1 1 60px; min-width: 0; }
+.ed-dim { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.ed-dim-name { font-size: 12px; color: #9aa4b2; white-space: nowrap; }
 #ed-cols,
-#ed-rows { flex: 0 0 auto; width: 58px; }
+#ed-rows { flex: 0 0 auto; width: 52px; }
 
 #editor input {
   min-height: 40px;
@@ -564,3 +607,165 @@ html, body {
   }
   #ed-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* --- the start menu ---------------------------------------------------------
+   It covers the whole window and centres its card; the card scrolls inside
+   itself on a short window, so the page never does. Every button and field is
+   at least 40 px, also at 360 x 640 and sideways at 844 x 390. */
+
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: #0f1218;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, 100%);
+}
+
+#menu-title { margin: 0; font-size: 22px; text-align: center; }
+
+#menu-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.map-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 4px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 2px solid #2c3644;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.map-btn.selected { border-color: #ffd54f; background: #2a3342; }
+.map-pic { display: block; border-radius: 4px; }
+.map-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+#menu-seed { display: flex; align-items: center; gap: 8px; }
+#seed-label { flex: 0 0 auto; font-size: 13px; color: #9aa4b2; }
+
+#menu input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 8px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+}
+
+#menu-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#play,
+#continue,
+#resume,
+#edit,
+#load-replay,
+#replay-go {
+  flex: 1 1 auto;
+  min-width: 40px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#play:hover,
+#continue:hover,
+#resume:hover,
+#edit:hover,
+#load-replay:hover,
+#replay-go:hover { background: #2a3342; }
+
+#play { flex: 2 1 120px; background: #2e7d4f; border: none; font-weight: 600; }
+#play:hover { background: #35915c; }
+
+#replay-load { display: flex; flex-wrap: wrap; gap: 8px; }
+#replay-input { flex: 1 1 140px; }
+
+/* Phone landscape: the card uses the width, the pictures stay small. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #menu { align-items: flex-start; }
+  #menu-card { gap: 8px; }
+  #menu-title { font-size: 18px; }
+}
+
+/* --- the replay bar ----------------------------------------------------------
+   Visible only during a replay: what is running, and the button that leaves
+   to the menu. It sits over the top of the map and never covers the whole
+   board. */
+
+#replay-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+  background: rgba(22, 27, 36, 0.94);
+  border: 1px solid #2c3644;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+#replay-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #c6cdd6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#replay-exit {
+  flex: 0 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 10px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#replay-exit:hover { background: #2a3342; }

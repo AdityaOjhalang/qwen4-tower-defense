@@ -8,7 +8,7 @@ import { tapAction, hoverAction, keyAction } from './hud.js';
 
 const DRAG_PX = 10; // a touch that moves further than this is a drag
 
-export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, actions }) {
+export function wireInput({ ui, canvas, towerTypes, clientToCell, blocked, actions }) {
   let pointerIsDown = false; // a touch or mouse pointer is down on the canvas
   let touchDragged = false; // the finger moved far enough to count as a drag
   let downX = 0; // where the pointer went down, for the drag distance
@@ -19,7 +19,7 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, ac
   }
 
   function handleTap(ev, cell) {
-    if (cell === null) return;
+    if (cell === null || ui.readOnly) return; // a replay cannot be acted on
     const tower = towerAt(cell.c, cell.r);
     const action = tapAction({
       pointerType: ev.pointerType,
@@ -47,6 +47,7 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, ac
 
   canvas.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
+    if (ui.readOnly) return; // a replay cannot be acted on
     if (ev.button !== 0 && ev.pointerType === 'mouse') return; // right and middle: ignore
     const cell = clientToCell(ev.clientX, ev.clientY);
     pointerIsDown = true;
@@ -65,6 +66,7 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, ac
   });
 
   canvas.addEventListener('pointermove', (ev) => {
+    if (ui.readOnly) return;
     const cell = clientToCell(ev.clientX, ev.clientY);
     if (pointerIsDown && ev.pointerType !== 'mouse') {
       // Dragging moves the preview with the finger; lifting never builds.
@@ -84,6 +86,7 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, ac
     pointerIsDown = false;
     const wasDrag = touchDragged;
     touchDragged = false;
+    if (ui.readOnly) return;
     if (ev.pointerType === 'mouse') return; // the mouse acted on pointerdown
     if (wasDrag) return; // a drag only moved the preview
     handleTap(ev, clientToCell(ev.clientX, ev.clientY));
@@ -101,14 +104,18 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, ac
   });
 
   window.addEventListener('keydown', (ev) => {
-    // Typing in a text field just types, and while the editor is open no
-    // game key does anything at all.
+    // Typing in a text field just types. While the menu or the editor is in
+    // use no game key does anything at all, and during a replay only pause,
+    // speed and sound work: the building controls are off.
     const t = ev.target;
     if (t !== null && t !== undefined
       && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (editorOpen !== undefined && editorOpen()) return;
+    if (blocked !== undefined && blocked()) return;
     const a = keyAction(ev);
     if (a === null) return;
+    if (ui.readOnly && a.action !== 'pause' && a.action !== 'speed' && a.action !== 'sound') {
+      return;
+    }
     if (a.preventDefault) ev.preventDefault();
     switch (a.action) {
       case 'pause':
