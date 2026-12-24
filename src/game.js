@@ -92,6 +92,10 @@ export class Game {
     if (!Number.isInteger(seed)) throw new Error('seed must be an integer');
     if (!Number.isInteger(money) || money < 0) throw new Error('money must be a whole number >= 0');
     if (!Number.isInteger(lives) || lives < 0) throw new Error('lives must be a whole number >= 0');
+    // Remembered for save and replay (src/save.js): a replay always starts
+    // from the original money and lives, not from the current ones.
+    this.startMoney = money;
+    this.startLives = lives;
     this.rng = new Rng(seed);
     this.state = {
       seed,

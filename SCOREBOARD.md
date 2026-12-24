@@ -11,3 +11,4 @@
 | 5 game core | hard | 1 | PASS | 6 | Nothing. Exact speeds, re-routing, refusals all right the first time. | - |
 | 6 combat | hard | 1 | PASS | 7.5* | Nothing in the code. My brief was impossible in one point (an old test had to break). Qwen4 reported that openly with the exact cause instead of hiding it. | - |
 | 7 healer + splitter | medium | 1 | PASS | 7* | Nothing. Small tidy diff, old test repaired without weakening it. | - |
+| 8 save, load, replay | hard | 1 | PASS | 10.5* | Nothing. Checksummed texts, sensible checks, replays also work after loading. | - |
