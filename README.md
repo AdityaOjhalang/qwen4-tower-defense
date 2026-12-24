@@ -36,7 +36,7 @@ So far it has finished all 16 tasks, 10 of them on the first try and none needin
 - The project was local only until task 15. Until then only accepted work was committed, so the failed first versions of tasks 10, 11, 13 and 14 are described in the scoreboard but are not in the history. From task 15 on, every try is committed.
 - After the first try of task 14 failed, Claude added one stricter check for the reported bugs. No check was made easier.
 - The specification said that the smart bot "mixes towers", without a number. After the first try of task 15 the lead added "at least 3 kinds". The try still counts as failed, because the bot built only one kind on two maps.
-- Before the first try of task 16, the lead added a target (beginners must reach wave 5) and raised its level from medium to hard.
+- Before the first try of task 16, the lead added a target (beginners must reach wave 5) and raised its level from medium to hard. Task 17 went from medium to hard for the same reason: its description grew (resume button, full storage, replays that must not touch the save).
 
 ## 4. Results
 
@@ -65,7 +65,7 @@ So far it has finished all 16 tasks, 10 of them on the first try and none needin
 | 14 | Map editor | hard | 2 | 14* |
 | 15 | Bot that plays the game | hard | 2 | 37* |
 | 16 | Balance | hard | 2 | 98.5* |
-| 17 | Menu, saving, replays in the page | medium | running | |
+| 17 | Menu, saving, replays in the page | hard | running | |
 
 \* GPU shared with other projects. Every try with its problems is in [SCOREBOARD.md](SCOREBOARD.md).
 

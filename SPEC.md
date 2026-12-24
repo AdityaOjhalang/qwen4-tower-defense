@@ -160,3 +160,14 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 - Targets, per map: `none` loses by wave 4. `random` wins at most 10%. `arrows` wins at most 30%. `smart` wins at least 70%. And over all maps, `smart` loses at least 2 lives per won game on average, so the game is not trivial.
 - Also per map: `arrows` reaches wave 5 or later on average, so a beginner gets a game and not a wall. The targets must hold for seeds that nobody tuned with (tolerance: one game in ten), and other sensible players with their own ideas must see the same picture.
 - Speed: one whole `smart` game takes less than 10 seconds on any map.
+
+## 14. Menu, saving and replays in the page (src/ui/menu.js)
+- The page opens with `#menu`: a small drawn picture of every map (`.map-btn` with `data-map` = index, the chosen one has class `selected`, at first map 0), `#play`, a seed field `#seed` (whole number from 0 to 4294967295; empty = random; anything else is refused with a message), `#continue` (only visible if there is a saved game), `#edit`, `#load-replay`. `#menu-btn` in the top bar opens the menu during a game: the game pauses, and `#resume` (only visible then) goes back to it.
+- While the menu, the editor or a text field is in use, no game key does anything.
+- `#edit` moves from the top bar into the menu. `#editor-close` goes back to where the editor was opened, with the running game untouched.
+- With `#map=CODE` in the address the game starts at once on that map. With a bad code the menu opens and shows the reason.
+- Autosave to `localStorage` every 5 seconds, when a wave ends and when the page is hidden. `#continue` goes on exactly there, also in the middle of a wave, paused. A broken save is ignored with a message. A finished game deletes the save. Broken, full or missing storage is never a problem.
+- After a game `#banner` also shows kills, waves and money earned, `#watch` (replay of this game) and `#copy-replay`.
+- Replay mode: `#replay-bar` is visible, the controls for building are off, speed and pause work, `#replay-exit` leaves to the menu. At the end `#replay-bar` says whether the result matches. A replay never touches the autosave.
+- `#load-replay` opens a text field `#replay-input` with `#replay-go`. Damaged text shows the reason and changes nothing.
+- Messages use `#toast`. Works from 360 x 640 up, also sideways at 844 x 390, without page scrolling, touch targets at least 40 px.
