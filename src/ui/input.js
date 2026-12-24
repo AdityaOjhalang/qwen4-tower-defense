@@ -8,7 +8,7 @@ import { tapAction, hoverAction, keyAction } from './hud.js';
 
 const DRAG_PX = 10; // a touch that moves further than this is a drag
 
-export function wireInput({ ui, canvas, towerTypes, clientToCell, actions }) {
+export function wireInput({ ui, canvas, towerTypes, clientToCell, editorOpen, actions }) {
   let pointerIsDown = false; // a touch or mouse pointer is down on the canvas
   let touchDragged = false; // the finger moved far enough to count as a drag
   let downX = 0; // where the pointer went down, for the drag distance
@@ -101,6 +101,12 @@ export function wireInput({ ui, canvas, towerTypes, clientToCell, actions }) {
   });
 
   window.addEventListener('keydown', (ev) => {
+    // Typing in a text field just types, and while the editor is open no
+    // game key does anything at all.
+    const t = ev.target;
+    if (t !== null && t !== undefined
+      && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (editorOpen !== undefined && editorOpen()) return;
     const a = keyAction(ev);
     if (a === null) return;
     if (a.preventDefault) ev.preventDefault();

@@ -5,6 +5,7 @@
 
 import { Game } from '../game.js';
 import { MAPS } from '../maps.js';
+import { cloneMap, mapFromHash } from './editmap.js';
 import { FixedClock } from '../clock.js';
 import { TOWERS } from '../data.js';
 import { computeLayout, cellCenter, pixelToCell } from './view.js';
@@ -19,9 +20,13 @@ import { createScreenFx, onFxEvent, updateScreenFx } from './effects.js';
 import { createTowerButtons } from './towerbuttons.js';
 import { createPanel } from './panel.js';
 import { wireInput } from './input.js';
+import { wireEditor } from './editor.js';
 import { createGameSound } from './soundui.js';
 
-const MAP = MAPS[0]; // the first map for now
+// #map=CODE in the address starts the game on that map; a bad code gives a
+// message (bottom of this file) and the normal first map.
+const fromHash = mapFromHash(window.location.hash);
+const MAP = fromHash !== null && fromHash.ok ? fromHash.map : MAPS[0];
 const SEED = 1;
 const TOAST_MS = 2000; // refused actions show for about 2 seconds
 const TOWER_TYPES = Object.keys(TOWERS); // keys 1 to 6 pick these, in order
@@ -112,7 +117,7 @@ function onRealClick(btn, fn) {
 onRealClick(startBtn, startWave);
 onRealClick(pauseBtn, togglePause);
 onRealClick(speedBtn, cycleSpeed);
-onRealClick(againBtn, playAgain);
+onRealClick(againBtn, () => newGame(currentMap));
 
 // The game pauses by itself while the page is hidden. Coming back, the
 // clock starts fresh, so no time jumped ahead while the page was hidden.
@@ -121,8 +126,11 @@ document.addEventListener('visibilitychange', () => {
   else { clock.reset(); lastTime = performance.now(); }
 });
 
-function playAgain() {
-  ui.game = new Game({ map: MAP, seed: SEED });
+let currentMap = MAP; // the map "Play again" and the editor start from
+
+function newGame(map) {
+  currentMap = map;
+  ui.game = new Game({ map: cloneMap(map), seed: SEED });
   clock.reset();
   Object.assign(ui, {
     selectedType: null, panelTowerId: null, previewCell: null,
@@ -139,6 +147,7 @@ function playAgain() {
   updatePauseBtn();
   speedBtn.textContent = `${ui.speed}x`;
   towerButtons.update();
+  resize();
 }
 
 // --- toast ------------------------------------------------------------------
@@ -200,8 +209,10 @@ window.td = {
 // --- panel and input -----------------------------------------------------------
 
 const panel = createPanel({ ui, toast, cellToClient, getLayout: () => layout, playSound: sound.play });
+const editorIsOpen = wireEditor({ ui, refreshPauseBtn: updatePauseBtn, startGame: newGame }).isOpen;
 wireInput({
   ui, canvas, towerTypes: TOWER_TYPES, clientToCell,
+  editorOpen: editorIsOpen,
   actions: {
     chooseType, tryBuild, startWave, togglePause, cycleSpeed, toggleSound,
     upgrade: panel.doUpgrade, sell: panel.doSell,
@@ -286,4 +297,5 @@ updateHud();
 towerButtons.update();
 updatePauseBtn();
 speedBtn.textContent = `${ui.speed}x`;
+if (fromHash !== null && !fromHash.ok) toast(`Map link: ${fromHash.error}`);
 requestAnimationFrame(frame);

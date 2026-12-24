@@ -44,7 +44,8 @@ html, body {
 
 #pause,
 #speed,
-#sound {
+#sound,
+#edit {
   flex: 0 0 auto;
   min-width: 44px;
   min-height: 40px;
@@ -61,7 +62,8 @@ html, body {
 
 #pause:hover,
 #speed:hover,
-#sound:hover { background: #2a3342; }
+#sound:hover,
+#edit:hover { background: #2a3342; }
 
 /* The sound button: a square 40 x 40 px icon next to pause and speed. Its
    aria-label and title say the state ("Sound: on" / "Sound: off"). */
@@ -85,6 +87,8 @@ html, body {
   .stat b { font-size: 12px; margin-left: 2px; }
   #pause,
   #speed { padding: 4px 6px; font-size: 12px; }
+  /* A compact Edit button so the top bar still fits one row on 360 px. */
+  #edit { padding: 4px 5px; font-size: 11px; min-width: 34px; }
   #next { order: 10; flex: 1 1 100%; text-align: center; }
 }
 
@@ -377,4 +381,186 @@ html, body {
   .tower-btn { min-height: 40px; font-size: 10px; flex-direction: row; gap: 6px; }
   .tower-icon { width: 18px !important; height: 18px !important; }
   #start { width: 100%; min-height: 44px; }
+}
+
+/* --- the map editor overlay ------------------------------------------------
+   It covers the whole window: the tools on top (portrait) or in a side
+   column (phone landscape), the map canvas filling what is left, so a 24 x
+   16 map fits at 360 x 640 without any page scrolling. */
+
+#editor {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #0f1218;
+}
+
+#ed-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#ed-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* The three fields and the Close button share one row even at 360 px:
+   the name field gives up space first, the map keeps the rest. */
+#ed-name { flex: 1 1 60px; min-width: 0; }
+#ed-cols,
+#ed-rows { flex: 0 0 auto; width: 58px; }
+
+#editor input {
+  min-height: 40px;
+  padding: 4px 8px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  /* Typing and selecting in the editor fields works, the page never
+     selects text by accident outside them. */
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+}
+
+#ed-status,
+#ed-msg {
+  min-height: 16px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ed-status { color: #9aa4b2; }
+#ed-msg { color: #ffd54f; }
+
+#ed-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tile-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 2px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tile-btn.selected { border-color: #ffd54f; background: #2a3342; }
+
+/* A small sample of the tile's own colour, so it is clear what a button
+   paints. The colours match terrain.js. */
+.tile-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #3f5c3b; /* ground: the meadow */
+}
+
+.tile-btn[data-tile="_"] .tile-swatch { background: #7d6849; } /* road */
+.tile-btn[data-tile="#"] .tile-swatch { background: #5b6470; } /* rock */
+.tile-btn[data-tile="~"] .tile-swatch { background: #2b6a8c; } /* water */
+.tile-btn[data-tile="S"] .tile-swatch { background: #7c3a58; } /* spawn portal */
+.tile-btn[data-tile="G"] .tile-swatch { background: #ffd54f; } /* goal star */
+
+#ed-actions { display: flex; gap: 6px; }
+
+#ed-undo,
+#ed-redo,
+#ed-clear,
+#ed-play,
+#ed-copy,
+#ed-load,
+#editor-close {
+  flex: 0 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 10px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#ed-undo:hover,
+#ed-redo:hover,
+#ed-clear:hover,
+#ed-copy:hover,
+#ed-load:hover,
+#editor-close:hover { background: #2a3342; }
+
+#ed-undo:disabled,
+#ed-redo:disabled,
+#ed-play:disabled { opacity: 0.45; cursor: default; }
+
+#ed-play {
+  flex: 1 1 auto;
+  background: #2e7d4f;
+  border: none;
+  font-weight: 600;
+}
+
+#ed-play:hover:not(:disabled) { background: #35915c; }
+
+#ed-share { display: flex; gap: 6px; flex-wrap: wrap; }
+#ed-code { flex: 1 1 110px; min-width: 0; }
+#ed-input { flex: 1 1 110px; min-width: 0; }
+
+#ed-map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+#ed-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Phone landscape: the tools move to a narrow side column (it may scroll
+   inside itself, the page never does) and the map keeps the rest. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #editor { flex-direction: row; }
+  #ed-side {
+    flex: 0 0 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #ed-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

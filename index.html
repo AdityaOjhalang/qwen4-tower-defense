@@ -18,6 +18,7 @@
       <button id="pause" type="button">Pause</button>
       <button id="speed" type="button">1x</button>
       <button id="sound" type="button" aria-pressed="true" aria-label="Sound: on">🔊</button>
+      <button id="edit" type="button">Edit</button>
     </header>
     <div id="map">
       <canvas id="game"></canvas>
@@ -45,6 +46,41 @@
       <div id="towers"></div>
       <button id="start" type="button">Start wave</button>
     </footer>
+  </div>
+  <div id="editor" hidden>
+    <div id="ed-side">
+      <div id="ed-top">
+        <input id="ed-name" type="text" placeholder="Map name" aria-label="Map name" autocomplete="off" spellcheck="false">
+        <input id="ed-cols" type="number" min="8" max="24" step="1" inputmode="numeric" placeholder="Cols" aria-label="Columns">
+        <input id="ed-rows" type="number" min="6" max="16" step="1" inputmode="numeric" placeholder="Rows" aria-label="Rows">
+        <button id="editor-close" type="button">Close</button>
+      </div>
+      <div id="ed-status" role="status"></div>
+      <div id="ed-tiles">
+        <button class="tile-btn" data-tile="." type="button"><span class="tile-swatch" aria-hidden="true"></span>Ground</button>
+        <button class="tile-btn" data-tile="_" type="button"><span class="tile-swatch" aria-hidden="true"></span>Road</button>
+        <button class="tile-btn" data-tile="#" type="button"><span class="tile-swatch" aria-hidden="true"></span>Rock</button>
+        <button class="tile-btn" data-tile="~" type="button"><span class="tile-swatch" aria-hidden="true"></span>Water</button>
+        <button class="tile-btn" data-tile="S" type="button"><span class="tile-swatch" aria-hidden="true"></span>Spawn</button>
+        <button class="tile-btn" data-tile="G" type="button"><span class="tile-swatch" aria-hidden="true"></span>Goal</button>
+      </div>
+      <div id="ed-actions">
+        <button id="ed-undo" type="button">Undo</button>
+        <button id="ed-redo" type="button">Redo</button>
+        <button id="ed-clear" type="button">Clear</button>
+        <button id="ed-play" type="button">Play</button>
+      </div>
+      <div id="ed-share">
+        <input id="ed-code" type="text" readonly placeholder="Share code">
+        <button id="ed-copy" type="button">Copy</button>
+        <input id="ed-input" type="text" placeholder="Paste a code" autocomplete="off" spellcheck="false">
+        <button id="ed-load" type="button">Load</button>
+      </div>
+      <div id="ed-msg" role="status"></div>
+    </div>
+    <div id="ed-map">
+      <canvas id="ed-canvas"></canvas>
+    </div>
   </div>
   <script type="module" src="src/ui/main.js"></script>
 </body>
