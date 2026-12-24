@@ -2,22 +2,28 @@
 // helpers (enemyHp, waveBonus). No grid, DOM or randomness here.
 
 // How these numbers were chosen (task 16 tuned them with the bot via
-// tools/balance.js on seeds 1..10, then checked on seeds nobody tuned with):
+// tools/balance.js on seeds 1..10 and with the arrows-only players in
+// tools/arrows-strong.js on seeds 101..108, then checked on seeds nobody
+// tuned with):
 // - Income: the 80 start buys 4 arrows; wave 1 pays 36 (8 grunts x 3 bounty
 //   + 12 bonus). Early waves pay 36-130, late waves 350-550, about 5300 over
-//   a whole run. Enemy hp grows 18% per wave and the counts grow with it, so
+//   a whole run. Enemy hp grows 20% per wave and the counts grow with it, so
 //   money buys less the further you get: upgrades and counter-picks matter
 //   more as waves go on.
 // - Difficulty: total hp per wave rises steadily (the test checks it never
 //   drops), one new enemy type per wave, bosses at wave 10 and 20 (four at
-//   the end). Tank armor 6 and boss armor 9 punish plain damage (sniper
+//   the end). Tank armor 11 and boss armor 10 punish plain damage (sniper
 //   pierces, venom's poison ignores armor); fast runners and mini swarms
 //   punish single-target only; healers out-heal a thin defence. A lone wall
-//   of arrows carries the first waves and stalls before the end.
+//   of arrows carries the first waves and stalls before the end: every
+//   arrows-only player in tools/arrows-strong.js wins at most 30% on every
+//   map, while a mixed defence still wins everywhere.
 // - Towers: arrow (20) is the cheap baseline and the right start: its level
-//   1 is untouched and wins the first waves for a beginner. Every other
-//   tower costs 30-50 and trades raw damage for a job: splash, slow, poison,
-//   range+pierce or chain, each worth building against what the waves bring.
+//   1 is untouched and wins the first waves for a beginner. Its level 3 is
+//   deliberately weak (16 damage per 22 ticks) so a wall of maxed arrows
+//   cannot chew through the armoured late waves. Every other tower costs
+//   30-50 and trades raw damage for a job: splash, slow, poison, range+
+//   pierce or chain, each worth building against what the waves bring.
 //   No tower is better than another in every stat for less money.
 
 export const TICK_RATE = 60;
@@ -38,7 +44,7 @@ export const TOWERS = {
     levels: [
       { cost: 20, damage: 8, range: 2.5, cooldown: 30 },
       { cost: 25, damage: 13, range: 2.7, cooldown: 24 },
-      { cost: 35, damage: 21, range: 2.9, cooldown: 20 },
+      { cost: 35, damage: 16, range: 2.9, cooldown: 22 },
     ],
   },
   cannon: {
@@ -78,9 +84,9 @@ export const TOWERS = {
     pierce: false,
     projectileSpeed: 7,
     levels: [
-      { cost: 35, damage: 3, range: 2.3, cooldown: 42, poison: { dps: 9, ticks: 150 } },
-      { cost: 40, damage: 5, range: 2.5, cooldown: 38, poison: { dps: 14, ticks: 170 } },
-      { cost: 55, damage: 8, range: 2.7, cooldown: 34, poison: { dps: 20, ticks: 190 } },
+      { cost: 35, damage: 3, range: 2.3, cooldown: 42, poison: { dps: 10, ticks: 150 } },
+      { cost: 40, damage: 5, range: 2.5, cooldown: 38, poison: { dps: 15, ticks: 170 } },
+      { cost: 55, damage: 8, range: 2.7, cooldown: 34, poison: { dps: 22, ticks: 190 } },
     ],
   },
   sniper: {
@@ -123,7 +129,7 @@ export const ENEMIES = {
     flying: false, bounty: 3, lifeCost: 1, slowResist: 0, size: 0.25,
   },
   tank: {
-    name: 'Tank', color: '#8d6e63', hp: 90, speed: 0.7, armor: 6,
+    name: 'Tank', color: '#8d6e63', hp: 90, speed: 0.7, armor: 11,
     flying: false, bounty: 8, lifeCost: 1, slowResist: 0, size: 0.4,
   },
   flyer: {
@@ -133,7 +139,7 @@ export const ENEMIES = {
   healer: {
     name: 'Healer', color: '#f48fb1', hp: 45, speed: 0.9, armor: 0,
     flying: false, bounty: 7, lifeCost: 1, slowResist: 0, size: 0.3,
-    heal: { amount: 12, radius: 2.0, every: 80 },
+    heal: { amount: 16, radius: 2.0, every: 70 },
   },
   splitter: {
     name: 'Splitter', color: '#26a69a', hp: 55, speed: 0.9, armor: 0,
@@ -145,8 +151,8 @@ export const ENEMIES = {
     flying: false, bounty: 1, lifeCost: 1, slowResist: 0, size: 0.2,
   },
   boss: {
-    name: 'Boss', color: '#ff1744', hp: 1500, speed: 0.55, armor: 9,
-    flying: false, bounty: 50, lifeCost: 3, slowResist: 0.5, size: 0.5,
+    name: 'Boss', color: '#ff1744', hp: 1300, speed: 0.55, armor: 10,
+    flying: false, bounty: 50, lifeCost: 3, slowResist: 0.3, size: 0.5,
   },
 };
 
@@ -212,7 +218,7 @@ export const WAVES = [
    { type: 'flyer', count: 15, gap: 42, delay: 240 },
    { type: 'healer', count: 4, gap: 80, delay: 320 },
    { type: 'tank', count: 8, gap: 60, delay: 400 }],
-  [{ type: 'tank', count: 13, gap: 58, delay: 0 },
+  [{ type: 'tank', count: 14, gap: 58, delay: 0 },
    { type: 'splitter', count: 10, gap: 68, delay: 100 },
    { type: 'mini', count: 23, gap: 22, delay: 220 },
    { type: 'runner', count: 18, gap: 30, delay: 300 },
@@ -220,30 +226,30 @@ export const WAVES = [
   [{ type: 'flyer', count: 20, gap: 38, delay: 0 },
    { type: 'runner', count: 23, gap: 28, delay: 80 },
    { type: 'healer', count: 6, gap: 80, delay: 200 },
-   { type: 'tank', count: 9, gap: 60, delay: 300 },
+   { type: 'tank', count: 10, gap: 60, delay: 300 },
    { type: 'grunt', count: 18, gap: 30, delay: 380 }],
   [{ type: 'splitter', count: 11, gap: 65, delay: 0 },
    { type: 'grunt', count: 32, gap: 22, delay: 100 },
-   { type: 'tank', count: 11, gap: 55, delay: 240 },
+   { type: 'tank', count: 12, gap: 55, delay: 240 },
    { type: 'flyer', count: 11, gap: 42, delay: 340 },
    { type: 'mini', count: 18, gap: 24, delay: 420 }],
   [{ type: 'runner', count: 26, gap: 26, delay: 0 },
    { type: 'mini', count: 23, gap: 22, delay: 80 },
-   { type: 'tank', count: 13, gap: 55, delay: 200 },
+   { type: 'tank', count: 14, gap: 55, delay: 200 },
    { type: 'healer', count: 6, gap: 75, delay: 300 },
    { type: 'flyer', count: 15, gap: 40, delay: 380 },
    { type: 'grunt', count: 23, gap: 28, delay: 460 }],
   [{ type: 'boss', count: 4, gap: 600, delay: 0 },
-   { type: 'tank', count: 11, gap: 55, delay: 100 },
-   { type: 'splitter', count: 11, gap: 60, delay: 200 },
+   { type: 'tank', count: 10, gap: 55, delay: 100 },
+   { type: 'splitter', count: 10, gap: 60, delay: 200 },
    { type: 'runner', count: 23, gap: 25, delay: 300 },
-   { type: 'healer', count: 6, gap: 75, delay: 400 }],
+   { type: 'healer', count: 4, gap: 75, delay: 400 }],
 ];
 
 // Integer hp of `type` at waveIndex (0-based). Base hp at wave 0, then it
-// grows 18% per wave.
+// grows 20% per wave.
 export function enemyHp(type, waveIndex) {
-  return Math.round(ENEMIES[type].hp * (1 + 0.18 * waveIndex));
+  return Math.round(ENEMIES[type].hp * (1 + 0.20 * waveIndex));
 }
 
 // Integer money for clearing wave `waveIndex` (0-based).

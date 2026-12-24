@@ -75,28 +75,28 @@ test('healer: first pulse heal.every ticks after the spawn, then exactly every t
   park(g1, 4, 3); // 1 cell away, inside the radius
   park(g2, 3, 4); // 1 cell away, at full health: the pulse must not break
   g1.hp = 10;
-  const every = ENEMIES.healer.heal.every; // 80
-  // Ticks 2..80 (79 ticks): no pulse yet.
+  const every = ENEMIES.healer.heal.every; // 70
+  // Ticks 2..70 (69 ticks): no pulse yet.
   for (const ev of run(g, every - 1)) {
     assert.notEqual(ev.type, 'heal', `early pulse at tick ${g.state.tick}`);
   }
   assert.equal(g1.hp, 10);
-  // Tick 81: exactly one heal event, the spawn tick plus every.
+  // Tick 71: exactly one heal event, the spawn tick plus every.
   const events = g.step();
   const heals = events.filter((ev) => ev.type === 'heal');
   assert.equal(heals.length, 1, 'one heal event per pulse');
   assert.deepEqual(heals[0], {
     type: 'heal', id: healer.id, x: 3.5, y: 3.5, radius: ENEMIES.healer.heal.radius,
   });
-  assert.equal(g1.hp, 22); // 10 + 12
+  assert.equal(g1.hp, 26); // 10 + 16
   assert.equal(g2.hp, g2.maxHp); // full health: nothing broke
-  // Ticks 82..160: nothing. Tick 161: the next pulse, exactly every later.
+  // Ticks 72..140: nothing. Tick 141: the next pulse, exactly every later.
   for (const ev of run(g, every - 1)) {
     assert.notEqual(ev.type, 'heal');
   }
   const events2 = g.step();
   assert.equal(events2.filter((ev) => ev.type === 'heal').length, 1);
-  assert.equal(g1.hp, 30); // 22 + 12 capped at maxHp
+  assert.equal(g1.hp, 30); // 26 + 16 capped at maxHp
 });
 
 // --- healers: who gets healed ------------------------------------------------
@@ -117,11 +117,11 @@ test('healer: heals every other living enemy in radius, flyers and healers too, 
   h2.hp = 20;
   f.hp = 25;
   run(g, ENEMIES.healer.heal.every); // up to the pulse on tick 81
-  // h1 pulses first: h2 20+12=32, f 25+12=37 capped at maxHp 32.
-  // h2 pulses: h1 10+12=22, f already at maxHp. h1 never healed by itself.
-  assert.equal(h2.hp, 32);
+  // h1 pulses first: h2 20+16=36, f 25+16=41 capped at maxHp 32.
+  // h2 pulses: h1 10+16=26, f already at maxHp. h1 never healed by itself.
+  assert.equal(h2.hp, 36);
   assert.equal(f.hp, ENEMIES.flyer.hp); // healed, capped at maxHp
-  assert.equal(h1.hp, 22);
+  assert.equal(h1.hp, 26);
 });
 
 test('healer: a poisoned enemy is healed for only half', () => {
@@ -136,13 +136,13 @@ test('healer: a poisoned enemy is healed for only half', () => {
   park(healer, 3, 3);
   park(grunt, 4, 3);
   grunt.hp = 20;
-  // 3.75 dps is exactly 0.0625 per tick: 80 poison ticks (2..81) take
-  // 5, then the pulse heals half of 12 = 6. All numbers exact in binary.
+  // 3.75 dps is exactly 0.0625 per tick: 70 poison ticks (2..71) take
+  // 4.375, then the pulse heals half of 16 = 8. All numbers exact in binary.
   grunt.poisons.push({ dps: 3.75, ticks: 100000 });
-  run(g, ENEMIES.healer.heal.every - 1); // ticks 2..80
-  assert.equal(grunt.hp, 20 - 79 * 0.0625);
-  g.step(); // tick 81: poison, then the heal
-  assert.equal(grunt.hp, 20 - 80 * 0.0625 + 6);
+  run(g, ENEMIES.healer.heal.every - 1); // ticks 2..70
+  assert.equal(grunt.hp, 20 - 69 * 0.0625);
+  g.step(); // tick 71: poison, then the heal
+  assert.equal(grunt.hp, 20 - 70 * 0.0625 + 8);
 });
 
 // --- healers: dead enemies and dead healers ----------------------------------

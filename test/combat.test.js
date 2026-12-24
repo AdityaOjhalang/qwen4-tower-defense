@@ -319,7 +319,7 @@ test('a shot that moves further than the distance left hits in that tick', () =>
 test('splash numbers, with armor', () => {
   // Cannon at (3,2): damage 18, splash 1.0, range 2.2, ground only.
   // Target T at cell (5,2) -> (5.5,2.5), the only enemy in range.
-  //   A tank  at (5,3) -> (5.5,3.5)  d 1.0 from the blast: 18 * 0.5 = 9, armor 6 -> 3
+  //   A tank  at (5,3) -> (5.5,3.5)  d 1.0 from the blast: 18 * 0.5 = 9, armor 11 -> floor of 1
   //   B grunt at (6,2) -> (6.5,2.5)  d 1.0: 9, no armor
   //   C grunt at (5,4) -> (5.5,4.5)  d 2.0: outside the radius
   const g = gameOf({ money: 200 });
@@ -336,7 +336,7 @@ test('splash numbers, with armor', () => {
   assert.equal(hits.length, 1);
   assert.deepEqual(hits[0], { type: 'hit', kind: 'cannon', x: 5.5, y: 2.5, radius: 1.0 });
   near(t.hp, 200 - 18, 'the target takes the full damage');
-  near(a.hp, 200 - 3, 'splash at half distance minus armor');
+  near(a.hp, 200 - 1, 'splash at half distance minus armor, floored at 1');
   near(b.hp, 200 - 9, 'splash at half distance, no armor');
   assert.equal(c.hp, 200, 'outside the radius is untouched');
   assert.deepEqual(g.state.projectiles, []);
@@ -389,7 +389,7 @@ test('one hit: damage first, then slow and poison', () => {
     if (h.step().some((ev) => ev.type === 'hit')) break;
   }
   near(e2.hp, 200 - TOWERS.venom.levels[0].damage);
-  assert.deepEqual(e2.poisons, [{ dps: 9, ticks: 150 }]);
+  assert.deepEqual(e2.poisons, [{ dps: 10, ticks: 150 }]);
 });
 
 // --- a target that is gone -------------------------------------------------------

@@ -32,13 +32,13 @@ test('dead enemy: all effects return 0 and change nothing', () => {
 
 // --- damage: armor, pierce, floor of 1, never below 0 --------------------
 
-test('damage uses armor from ENEMIES (grunt 0, tank 6)', () => {
+test('damage uses armor from ENEMIES (grunt 0, tank 11)', () => {
   const g = enemy('grunt'); // armor 0
   assert.equal(damage(g, 10), 10);
   assert.equal(g.hp, 20);
-  const t = enemy('tank'); // armor 6
-  assert.equal(damage(t, 10), 4);
-  assert.equal(t.hp, 86);
+  const t = enemy('tank'); // armor 11
+  assert.equal(damage(t, 20), 9);
+  assert.equal(t.hp, 81);
 });
 
 test('damage never loses less than 1, even against heavy armor', () => {
@@ -133,11 +133,11 @@ test('invalid slow input is ignored', () => {
   assert.deepEqual(e.slows, []);
 });
 
-test('slowResist weakens the slow (boss 0.5)', () => {
+test('slowResist weakens the slow (boss 0.3)', () => {
   const e = enemy('boss');
   addSlow(e, 0.6, 120);
-  // 1 - (1 - 0.6) * (1 - 0.5) = 0.8
-  near(slowFactor(e), 0.8);
+  // 1 - (1 - 0.6) * (1 - 0.3) = 0.72
+  near(slowFactor(e), 0.72);
   const g = enemy('grunt'); // slowResist 0
   addSlow(g, 0.6, 120);
   near(slowFactor(g), 0.6);
