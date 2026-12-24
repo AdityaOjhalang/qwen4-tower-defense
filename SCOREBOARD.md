@@ -13,3 +13,5 @@
 | 7 healer + splitter | medium | 1 | PASS | 7* | Nothing. Small tidy diff, old test repaired without weakening it. | - |
 | 8 save, load, replay | hard | 1 | PASS | 10.5* | Nothing. Checksummed texts, sensible checks, replays also work after loading. | - |
 | 9 first playable | medium | 1 | PASS | 5* | Nothing broken on 5 screen sizes, although it cannot see the page. Looks plain. Small flaw: flashes are timed per frame, not per second. | flash timing |
+| 10 HUD + touch | hard | 1 | FAIL | 9* | Almost everything right (panel, modes, two-tap building, speeds, pause). But holding Space flips pause on and off many times, on phones money / lives / wave are three numbers without labels, and main.js grew to 567 lines (limit about 300). | Space repeat, missing labels |
+| 10 HUD + touch | hard | 2 | PASS | 6* | All three fixed. Clean split of main.js into 5 modules without breaking anything. | - |

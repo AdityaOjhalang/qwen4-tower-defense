@@ -301,10 +301,43 @@ function boltPath(ctx, points, layout, cell) {
   }
 }
 
+// The range circle of the tower in the panel, and the build preview
+// (ghost tower plus range, green when the cell allows a build, red when
+// not). `overlay` is { selected, preview }, either null.
+function drawOverlay(ctx, layout, overlay) {
+  if (!overlay) return;
+  const cell = layout.cell;
+  const rangeCircle = (c, r, range, color, fillAlpha) => {
+    const cx = layout.ox + (c + 0.5) * cell;
+    const cy = layout.oy + (r + 0.5) * cell;
+    ctx.beginPath();
+    ctx.arc(cx, cy, range * cell, 0, TAU);
+    ctx.globalAlpha = fillAlpha;
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, cell * 0.04);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+  const sel = overlay.selected;
+  if (sel) rangeCircle(sel.c, sel.r, sel.range, sel.color ?? '#ffffff', 0.1);
+  const pv = overlay.preview;
+  if (pv) {
+    const color = pv.ok ? '#66bb6a' : '#ef5350';
+    rangeCircle(pv.c, pv.r, pv.range, color, 0.12);
+    ctx.globalAlpha = 0.55;
+    drawTower(ctx, { type: pv.type, c: pv.c, r: pv.r, level: 1 }, layout);
+    ctx.globalAlpha = 1;
+  }
+}
+
 // Draw one whole frame into a cssW x cssH canvas. `fx` holds the
 // short-lived effects from events ({ flashes, bolts, tracers }); their ttl
-// is counted down by the caller.
-export function renderFrame(ctx, cssW, cssH, layout, grid, state, fx, alpha, prevPos) {
+// is counted down by the caller. `overlay` (optional) draws the range of
+// the selected tower and the build preview.
+export function renderFrame(ctx, cssW, cssH, layout, grid, state, fx, alpha, prevPos, overlay) {
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, cssW, cssH);
   for (let r = 0; r < grid.rows; r++) {
@@ -313,6 +346,7 @@ export function renderFrame(ctx, cssW, cssH, layout, grid, state, fx, alpha, pre
       drawTile(ctx, ch, layout.ox + c * layout.cell, layout.oy + r * layout.cell, layout.cell);
     }
   }
+  drawOverlay(ctx, layout, overlay);
   for (const t of state.towers) drawTower(ctx, t, layout);
   for (const p of state.projectiles) {
     const rad = Math.max(2, layout.cell * (p.splash > 0 ? 0.1 : 0.07));

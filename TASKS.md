@@ -14,7 +14,7 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 | 7 | Healer, splitter, flyer, boss in the game | src/enemies.js, src/game.js | medium | done (try 1) |
 | 8 | Save, load, replay | src/save.js | hard | done (try 1) |
 | 9 | First playable: page, server, canvas, mouse | index.html, serve.js, src/ui/ | medium | done (try 1) |
-| 10 | HUD: build bar, tower panel, pause, speed, touch | src/ui/ | hard | |
+| 10 | HUD: build bar, tower panel, pause, speed, touch | src/ui/ | hard | done (try 2) |
 | 11 | Graphics: particles, effects, polish | src/ui/ | medium | |
 | 12 | Sound made in code | src/ui/sound.js | easy | |
 | 13 | Map share codes | src/mapcode.js | hard | |

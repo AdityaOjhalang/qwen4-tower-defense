@@ -4,6 +4,10 @@
 
 * { box-sizing: border-box; }
 
+/* A CSS display rule would beat the hidden attribute; this makes hidden
+   really hidden everywhere. */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -35,6 +39,39 @@ html, body {
 
 .stat { font-size: 14px; color: #9aa4b2; white-space: nowrap; }
 .stat b { color: #e8ecf1; font-size: 16px; margin-left: 4px; }
+
+#topbar-spacer { flex: 1 1 auto; }
+
+#pause,
+#speed {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 4px 10px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#pause:hover,
+#speed:hover { background: #2a3342; }
+
+/* Small screens: everything still fits in one row next to pause and speed,
+   and the labels never disappear, so money, lives and wave stay tellable
+   apart on a 360 px phone (even with 5-digit money); only the fonts, the
+   gaps and the button padding shrink. */
+@media (max-width: 560px) {
+  #topbar { gap: 6px; padding: 8px 8px; }
+  .stat { font-size: 11px; }
+  .stat b { font-size: 13px; margin-left: 2px; }
+  #pause,
+  #speed { padding: 4px 6px; font-size: 12px; }
+}
 
 #map {
   position: relative;
@@ -112,6 +149,128 @@ html, body {
 }
 
 #start:hover { background: #35915c; }
+
+/* Which enemies come next: a small chip over the top-left of the map. */
+#next {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+  background: rgba(22, 27, 36, 0.88);
+  border: 1px solid #232a36;
+  border-radius: 8px;
+  color: #9aa4b2;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#next:empty { display: none; }
+
+/* The tower panel. Position (left, top) is set from panelPosition(). */
+#panel {
+  position: absolute;
+  z-index: 5;
+  width: min(248px, calc(100vw - 12px));
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  background: #161b24;
+  border: 1px solid #2c3644;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+#panel-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#panel-level { flex: 0 0 auto; color: #9aa4b2; font-size: 12px; white-space: nowrap; }
+
+#close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#panel-stats { color: #c6cdd6; }
+#panel-next { margin: 4px 0; color: #ffd54f; font-size: 12px; }
+#panel-next:empty { display: none; }
+
+#panel-modes {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.mode-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 2px;
+  background: #1f2733;
+  color: #e8ecf1;
+  border: 1px solid #2c3644;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mode-btn.selected { border-color: #ffd54f; background: #2a3342; }
+
+#panel-actions { display: flex; gap: 6px; }
+
+#upgrade,
+#sell {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#upgrade { background: #2e7d4f; }
+#upgrade:hover { background: #35915c; }
+#upgrade:disabled { opacity: 0.45; cursor: default; }
+#sell { background: #7a3b30; }
+#sell:hover { background: #8f4a3d; }
 
 #toast {
   position: absolute;
