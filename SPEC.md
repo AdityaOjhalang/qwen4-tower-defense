@@ -125,3 +125,17 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 - Mouse: moving over the map with a tower type chosen shows the tower and its range at that cell, green if allowed, red if not. A click builds, and the type stays chosen for the next one. Right click, Escape or a second click on the button ends building.
 - Touch: the first tap on a cell only shows that preview. A second tap on the same cell builds. A tap on another cell moves the preview. Dragging moves the preview with the finger, lifting the finger does not build.
 - Keys: 1 to 6 choose a tower type, Space pause, N start wave, F speed, U upgrade, X sell, Escape cancel.
+
+## 10. Graphics and particles (src/ui/render.js, src/ui/particles.js)
+- Effects run on real time in seconds, never on frames: the same on 60 Hz and 144 Hz. At 2x and 4x game speed they stay readable. While the game is paused, effects freeze.
+- `src/ui/particles.js`: `class Particles` with `new Particles(max = 400)`, `spawn(options)`, `update(seconds)`, `draw(ctx, layout)`, `count`. Never more than `max` alive: the oldest go first. Dead ones are removed. No object is kept alive forever.
+- `window.td.particles` is the running `Particles` object.
+- Effects never touch the game: a game played in the browser and exported as a replay always gives `match: true`.
+- With `prefers-reduced-motion: reduce` there is no screen shake and there are far fewer particles.
+
+## 11. Sound (src/ui/sound.js)
+- All sounds are made in code with the Web Audio API. No files. The `AudioContext` is created at the first click, tap or key, not before. If the browser has no audio, the game runs silently without errors.
+- Own short sounds for: each tower type's shot, hit of a splash, enemy killed, boss killed, leak, build, upgrade, sell, refused, wave start, wave clear, won, lost.
+- Many shots at once must not hurt: at most 12 sounds at the same time, the same sound at most every 50 ms, everything through one master volume and a compressor.
+- `#sound` turns sound on and off (`aria-pressed`, text or label says the state). The choice is kept in `localStorage`. Muted means nothing is played at all. Paused or hidden page: no sounds.
+- For checking: `window.td.sound = { enabled, active, log }`: `active` is the number of sounds playing now, `log` the names of the last 50 sounds started (`shot-arrow`, `shot-cannon`, ..., `splash`, `kill`, `boss-kill`, `leak`, `build`, `upgrade`, `sell`, `refused`, `wave-start`, `wave-clear`, `won`, `lost`).
