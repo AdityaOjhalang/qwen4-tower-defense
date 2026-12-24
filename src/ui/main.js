@@ -18,6 +18,7 @@ import { wireInput } from './input.js';
 import { createEditor } from './editor.js';
 import { createMenu } from './menu.js';
 import { createSession, SaveBook, randomSeed } from './session.js';
+import { Stage } from './stage.js';
 import { createLoop, createVisuals } from './loop.js';
 import { createGameSound } from './soundui.js';
 
@@ -31,23 +32,25 @@ const TOWER_TYPES = Object.keys(TOWERS); // keys 1 to 6 pick these, in order
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const ctx = canvas.getContext('2d');
-const mapEl = $('map');
 const startBtn = $('start');
 const pauseBtn = $('pause');
 const speedBtn = $('speed');
 const againBtn = $('again');
 const bannerEl = $('banner');
+const replayBarEl = $('replay-bar');
 const toastEl = $('toast');
 
 // The shared UI state (panel.js, input.js, towerbuttons.js, session.js and
 // loop.js read and write it). `game` is replaced by "Play again", by
 // "Continue" and by a replay, and window.td.game always sees the one that is
-// on the screen. `readOnly` is true during a replay: nothing the player does
-// may touch that game.
+// on the screen. Which game is on the screen, whether it may be saved and
+// whether the player may act are decided by the stage (stage.js); `replay`
+// and `readOnly` here only mirror it for the other UI parts.
 const ui = {
   game: null, paused: false, speed: 1, selectedType: null,
   panelTowerId: null, previewCell: null, replay: null, readOnly: false,
 };
+const stage = new Stage();
 
 // localStorage can be blocked (private mode); every use is guarded.
 let store = null;
@@ -135,20 +138,32 @@ function resetScreen() {
   toastEl.hidden = true;
 }
 
-// Puts a game on the screen: a new one, the saved one ("Continue") or the one
-// of a replay. `paused` says whether it starts waiting for the player.
-function useGame(game, { paused = false } = {}) {
+// Puts whatever game the stage says is on the screen into the shared UI and
+// gives it a clean screen: every replay ends here, the banner and the replay
+// bar go, and the layout fits the map now on the screen.
+function applyGame(game, { paused = false } = {}) {
   ui.game = game;
-  currentMap = game.map;
+  ui.replay = stage.replay;
+  ui.readOnly = !stage.canAct();
   ui.selectedType = null;
   ui.panelTowerId = null;
   ui.previewCell = null;
   ui.paused = paused;
+  bannerEl.hidden = true;
+  replayBarEl.hidden = true;
   resetScreen();
   refreshControls();
   resize();
   loop.updateHud();
   towerButtons.update();
+}
+
+// Puts a game the player started on the screen: a new one, the saved one
+// ("Continue"), the editor's or "Play again"'s. Any replay ends completely.
+function useGame(game, { paused = false } = {}) {
+  stage.startGame(game);
+  currentMap = game.map;
+  applyGame(game, { paused });
 }
 
 function newGame(map, seed = randomSeed()) {
@@ -165,8 +180,10 @@ function tryBuild(c, r) {
 
 // --- size and layout -------------------------------------------------------------
 
+// The canvas, not #map: during a replay the replay bar takes a row of its
+// own, so the canvas is smaller than #map and the layout must fit the canvas.
 function resize() {
-  const rect = mapEl.getBoundingClientRect();
+  const rect = canvas.getBoundingClientRect();
   cssW = Math.max(0, Math.floor(rect.width));
   cssH = Math.max(0, Math.floor(rect.height));
   const dpr = window.devicePixelRatio || 1;
@@ -176,7 +193,7 @@ function resize() {
   layout = computeLayout(cssW, cssH, ui.game.grid.cols, ui.game.grid.rows);
 }
 
-new ResizeObserver(resize).observe(mapEl);
+new ResizeObserver(resize).observe(canvas);
 window.addEventListener('resize', resize);
 
 function cellToClient(c, r) {
@@ -212,12 +229,13 @@ const menu = createMenu({
 });
 
 const session = createSession({
-  ui, toast,
+  ui, stage, toast,
   book: new SaveBook(store),
   menu,
   useGame,
   makeGame: () => newGame(currentMap),
   reset: resetScreen,
+  resize,
   refreshControls,
 });
 
@@ -255,14 +273,20 @@ const loop = createLoop({
 
 // --- start -----------------------------------------------------------------------------
 
-newGame(currentMap);
 if (hashMap !== null) {
+  // The address starts the game at once: it is the player's game, saveable.
+  newGame(currentMap);
   // The same map as in the address, so the menu shows it as chosen.
   menu.select(MAPS.findIndex(
     (m) => m.name === hashMap.name && m.tiles.join('|') === hashMap.tiles.join('|'),
   ));
 } else {
-  menu.show(false); // the page opens with the menu
+  // The page opens with a game nobody started behind the menu: it is drawn,
+  // but the stage knows it is not the player's, so it is never saved (a real
+  // save survives the reload) and #continue only shows a save that is there.
+  stage.setBackdrop(new Game({ map: cloneMap(currentMap), seed: randomSeed() }));
+  applyGame(stage.game, { paused: false });
+  menu.show(false);
   if (fromHash !== null) toast(`Map link: ${fromHash.error}`);
 }
 refreshControls();

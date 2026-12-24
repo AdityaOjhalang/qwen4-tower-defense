@@ -21,11 +21,11 @@
       <button id="menu-btn" type="button" aria-label="Open the menu" title="Open the menu">Menu</button>
     </header>
     <div id="map">
-      <canvas id="game"></canvas>
       <div id="replay-bar" hidden>
         <span id="replay-text" role="status"></span>
         <button id="replay-exit" type="button" aria-label="Leave the replay">Leave replay</button>
       </div>
+      <canvas id="game"></canvas>
       <div id="panel" hidden>
         <div id="panel-head">
           <span id="panel-title"></span>
@@ -73,8 +73,10 @@
         <button id="load-replay" type="button" aria-label="Load a replay">Load replay</button>
       </div>
       <div id="replay-load" hidden>
-        <input id="replay-input" type="text" placeholder="Paste a replay"
-               aria-label="Replay text" autocomplete="off" spellcheck="false">
+        <!-- A textarea, not an input: a replay text carries line breaks and an
+             input would silently drop them. -->
+        <textarea id="replay-input" rows="2" placeholder="Paste a replay"
+                  aria-label="Replay text" autocomplete="off" spellcheck="false"></textarea>
         <button id="replay-go" type="button" aria-label="Play the pasted replay">Play replay</button>
       </div>
     </div>

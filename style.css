@@ -92,18 +92,22 @@ html, body {
   #next { order: 10; flex: 1 1 100%; text-align: center; }
 }
 
+/* A column: the replay bar (when it is visible) takes a row of its own above
+   the canvas, so it never covers any part of the map, and the canvas fills
+   exactly what is left. */
 #map {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 #game {
-  position: absolute;
-  inset: 0;
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   display: block;
   touch-action: none;
 }
@@ -665,7 +669,8 @@ html, body {
 #menu-seed { display: flex; align-items: center; gap: 8px; }
 #seed-label { flex: 0 0 auto; font-size: 13px; color: #9aa4b2; }
 
-#menu input[type="text"] {
+#menu input[type="text"],
+#menu textarea {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 40px;
@@ -725,15 +730,12 @@ html, body {
 
 /* --- the replay bar ----------------------------------------------------------
    Visible only during a replay: what is running, and the button that leaves
-   to the menu. It sits over the top of the map and never covers the whole
-   board. */
+   to the menu. It is a row of the #map column above the canvas, so it never
+   hides any part of the map, also sideways on a phone. */
 
 #replay-bar {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 8px;
-  z-index: 6;
+  flex: 0 0 auto;
+  margin: 8px 8px 0;
   display: flex;
   align-items: center;
   gap: 8px;

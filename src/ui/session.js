@@ -1,10 +1,14 @@
-// Saving, continuing and replays in the page. The parts that need no page (the
-// seed rules, the autosave policy, the save book, the banner and replay texts)
-// are plain functions and a class, so test/session.test.js can check them in
-// Node. The rest is DOM. Texts from strangers (a stored save, a pasted replay)
-// only ever go into textContent or .value, never into HTML.
+// Saving, continuing and replays in the page. The rules of which game is on
+// the screen, whether it may be saved and whether the player may act live in
+// stage.js (plain, testable in Node); this file carries them out: the DOM
+// parts of the session. The parts that need no page (the seed rules, the
+// autosave policy, the save book) are plain functions and a class, so
+// test/session.test.js can check them in Node.
+// Texts from strangers (a stored save, a pasted replay) only ever go into
+// textContent or .value, never into HTML.
 
 import { saveGame, loadGame, exportReplay, openReplay } from '../save.js';
+import { normalizeReplayText, bannerLines, bannerTitle, replayStatusText } from './stage.js';
 
 export const SAVE_KEY = 'td-save-1';
 export const AUTOSAVE_MS = 5000; // the autosave comes round every 5 seconds
@@ -93,44 +97,14 @@ export function autosaveAction({ replay = false, phase = 'build', due = false } 
   return due ? 'write' : 'skip';
 }
 
-function whole(n) {
-  return Number.isInteger(n) ? n : 0;
-}
-
-// The three lines under the banner title: kills, waves and money earned.
-export function bannerLines(state) {
-  const st = state != null && typeof state === 'object' ? state : {};
-  const stats = st.stats != null && typeof st.stats === 'object' ? st.stats : {};
-  const waves = Array.isArray(st.waves) ? st.waves.length : 0;
-  return [
-    `Kills ${whole(stats.kills)}`,
-    `Waves ${whole(st.wave)} of ${waves}`,
-    `Money earned ${whole(stats.earned)}`,
-  ];
-}
-
-// The banner title of a finished game.
-export function bannerTitle(phase, state) {
-  const waves = Array.isArray(state?.waves) ? state.waves.length : 0;
-  return phase === 'won'
-    ? `You won! All ${waves} waves cleared.`
-    : 'Defeated. The enemies broke through.';
-}
-
-// The text of #replay-bar: where the replay is, and at the end whether the
-// result matches the recording. `match` is null while it runs.
-export function replayStatusText(state, match) {
-  const st = state != null && typeof state === 'object' ? state : {};
-  const waves = Array.isArray(st.waves) ? st.waves.length : 0;
-  const head = `Replay · wave ${whole(st.wave)} of ${waves}`;
-  if (match == null) return head;
-  return `${head} · ${match === true ? 'the result matches' : 'the result does not match'}`;
-}
+// The texts of the banner and the replay bar live in stage.js with the rules;
+// session.test.js knows them from here.
+export { bannerLines, bannerTitle, replayStatusText } from './stage.js';
 
 // --- the page side -----------------------------------------------------------
 
 export function createSession({
-  ui, toast, book, menu, useGame, makeGame, reset, refreshControls,
+  ui, stage, toast, book, menu, useGame, makeGame, reset, resize, refreshControls,
 }) {
   const $ = (id) => document.getElementById(id);
   const continueBtn = $('continue');
@@ -144,8 +118,6 @@ export function createSession({
   const replayGo = $('replay-go');
   const replayInput = $('replay-input');
 
-  let beforeReplay = null; // the game the replay was started from
-  let finished = null; // the game #watch and #copy-replay use
   let lastSave = -Infinity; // performance.now() of the last autosave
   let matchShown = null; // the match text already written to #replay-bar
 
@@ -165,24 +137,18 @@ export function createSession({
   }
 
   // Save right now, whatever the clock says (a wave ended, the page is hidden).
-  const saveNow = () => {
-    if (ui.replay === null && ui.game !== null) {
-      applySave(autosaveAction({ phase: ui.game.state.phase, due: true }));
-    }
-  };
+  // The stage says what may be saved: a replay and the game behind the menu
+  // never are.
+  const saveNow = () => applySave(stage.saveAction({ due: true }));
 
   // Called every frame: the autosave clock, or the replay bar during a replay.
   function tick() {
-    if (ui.replay !== null) { updateReplayBar(); return; }
-    if (ui.game !== null) {
-      applySave(autosaveAction({
-        phase: ui.game.state.phase, due: autosaveDue(performance.now(), lastSave),
-      }));
-    }
+    if (stage.replay !== null) { updateReplayBar(); return; }
+    applySave(stage.saveAction({ due: autosaveDue(performance.now(), lastSave) }));
   }
 
   function updateReplayBar() {
-    const player = ui.replay;
+    const player = stage.replay;
     if (player.done === true && matchShown === null) {
       const expected = typeof player.expected === 'string' ? player.expected : null;
       matchShown = expected === null ? null : ui.game.hash() === expected;
@@ -205,42 +171,51 @@ export function createSession({
   }
 
   function startReplay(text) {
-    const res = openReplay(text); // never throws, a damaged text is refused
+    // The pasted text may carry line breaks of any kind and spaces at the
+    // ends; normalized, it reaches the strict reader of src/save.js.
+    const res = openReplay(normalizeReplayText(text));
     if (!res.ok) {
       toast(`Replay: ${res.error}`);
       return false;
     }
-    beforeReplay = ui.game;
-    finished = null;
-    matchShown = null;
+    if (!stage.startReplay(res.player)) return false;
     menu.hide(); // the menu may have paused the game; the replay plays at once
-    Object.assign(ui, {
-      game: res.player.game, // window.td.game is the game on the screen
-      replay: res.player, readOnly: true, // nothing the player does may act here
-      selectedType: null, panelTowerId: null, previewCell: null, paused: false,
-    });
+    ui.game = res.player.game; // window.td.game is the game on the screen
+    ui.replay = stage.replay;
+    ui.readOnly = true; // nothing the player does may act here
+    ui.selectedType = null;
+    ui.panelTowerId = null;
+    ui.previewCell = null;
+    ui.paused = false;
+    matchShown = null;
     bannerEl.hidden = true;
     replayBar.hidden = false;
     reset();
+    resize(); // the replay's map may have another size
     refreshControls();
     return true;
   }
 
   function exitReplay() {
-    if (ui.replay === null) return;
+    const out = stage.endReplay(); // the replay is over, whatever happens next
+    if (out === null) return;
     ui.replay = null;
     ui.readOnly = false;
     matchShown = null;
     replayBar.hidden = true;
-    if (beforeReplay === null) makeGame(); // nothing to go back to: a new game
-    else {
-      ui.game = beforeReplay;
-      beforeReplay = null;
-      ui.paused = true;
+    if (out.game === null) {
+      makeGame(); // nothing to go back to: a new game, and the menu over it
+      menu.show(true);
+    } else {
+      // The menu first, so #resume remembers the paused state from before
+      // and can bring the restored game back to life.
+      menu.show(true);
+      ui.game = out.game;
+      ui.paused = out.paused;
       reset();
+      resize(); // the game behind may have another map size than the replay
+      refreshControls();
     }
-    refreshControls();
-    menu.show(true);
   }
 
   function replayOf(game) {
@@ -248,15 +223,17 @@ export function createSession({
   }
 
   function watch() {
-    if (finished === null) return;
-    const text = replayOf(finished);
+    const game = stage.finished;
+    if (game == null) return;
+    const text = replayOf(game);
     if (text === null) toast('The replay could not be made.');
     else startReplay(text);
   }
 
   function copyReplay() {
-    if (finished === null) return;
-    const text = replayOf(finished);
+    const game = stage.finished;
+    if (game == null) return;
+    const text = replayOf(game);
     if (text === null) { toast('The replay could not be made.'); return; }
     const done = () => toast('Replay copied.');
     // No clipboard permission: the text goes into the menu field to copy by hand.
@@ -274,8 +251,11 @@ export function createSession({
   }
 
   function showBanner(phase) {
-    finished = ui.game;
-    bannerMsg.textContent = bannerTitle(phase, ui.game.state);
+    const res = stage.gameEnded(phase);
+    // During a replay nothing changes here: the replay bar says the result
+    // and the player's save stays.
+    if (res.banner === false) return;
+    bannerMsg.textContent = bannerTitle(res.phase, ui.game.state);
     bannerStats.textContent = '';
     for (const line of bannerLines(ui.game.state)) {
       const div = document.createElement('div');
