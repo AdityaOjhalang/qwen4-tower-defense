@@ -8,6 +8,7 @@ import {
   MAX_LEVEL, SELL_RATE, TARGET_MODES, START, TOWERS, ENEMIES, WAVES, waveBonus,
 } from './data.js';
 import { tickEffects } from './effects.js';
+import { aimAndFire, moveProjectiles } from './combat.js';
 import { makeEnemy, moveAll, removeDead, rerouteWalkers } from './enemies.js';
 
 // Exact command key sets: junk fields are refused too.
@@ -263,8 +264,8 @@ export class Game {
     for (const t of st.towers) { // cooldown bookkeeping for task 6
       if (t.cooldown > 0) t.cooldown -= 1;
     }
-    // 6. towers aim and fire (task 6, src/combat.js).
-    // 7. projectiles move and hit (task 6).
+    aimAndFire(this, events); // 6
+    moveProjectiles(this, events); // 7
     removeDead(this, events); // 8
     this._endOfTick(events); // 9
     st.rng = this.rng.getState();
