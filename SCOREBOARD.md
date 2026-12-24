@@ -19,3 +19,5 @@
 | 11 graphics + particles | medium | 2 | FAIL | 13.5* | Towers, ground and ponds now look really good. But moving the next-wave text broke the sideways phone view: the longer the text, the smaller the map (48 to 29 px per cell). Ponds spill almost half a cell over land. | Layout with long text at 844 x 390 |
 | 11 graphics + particles | medium | 3 | PASS | 9.5* | Fixed: narrow side bar, map size no longer depends on text, ponds stay on water cells. | - |
 | 12 sound | easy | 1 | PASS | 8* | Nothing. Clean code, silent when muted, paused or without audio. (I cannot hear it: checked by numbers only.) | - |
+| 13 map codes | hard | 1 | FAIL | 7* | Format, limits and hostile input all right. But the unused bits at the end are never checked, so a map has up to 4 valid codes, while a comment claims this is refused. Home-made 12-bit checksum is too weak: 1 in 9 codes with swapped blocks was accepted. | Wrong claim in its own comment, not tested |
+| 13 map codes | hard | 2 | PASS | 25* | Both fixed with a real CRC-32 and proven by exhaustive search. It even found a third hole (a wrapped check character) by itself. Slow: much time spent on proofs. | - |
