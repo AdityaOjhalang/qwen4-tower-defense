@@ -100,6 +100,12 @@ function main() {
         ok, `${a.wins}/${games} = ${(100 * share).toFixed(1)}%`,
       );
     }
+    // Per map: arrows reaches wave 5 or later on average, so a beginner who
+    // only knows the arrow tower still gets a real game.
+    const arrowsAvgWave = acc.arrows.waveSum / games;
+    check(`${map.name}: arrows reaches wave 5 or later on average`,
+      arrowsAvgWave >= 5,
+      `average wave ${arrowsAvgWave.toFixed(1)}`);
   }
   // Over all maps: smart loses at least 2 lives per won game on average.
   let wonGames = 0;

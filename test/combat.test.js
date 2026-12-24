@@ -319,7 +319,7 @@ test('a shot that moves further than the distance left hits in that tick', () =>
 test('splash numbers, with armor', () => {
   // Cannon at (3,2): damage 18, splash 1.0, range 2.2, ground only.
   // Target T at cell (5,2) -> (5.5,2.5), the only enemy in range.
-  //   A tank  at (5,3) -> (5.5,3.5)  d 1.0 from the blast: 18 * 0.5 = 9, armor 3 -> 6
+  //   A tank  at (5,3) -> (5.5,3.5)  d 1.0 from the blast: 18 * 0.5 = 9, armor 6 -> 3
   //   B grunt at (6,2) -> (6.5,2.5)  d 1.0: 9, no armor
   //   C grunt at (5,4) -> (5.5,4.5)  d 2.0: outside the radius
   const g = gameOf({ money: 200 });
@@ -336,7 +336,7 @@ test('splash numbers, with armor', () => {
   assert.equal(hits.length, 1);
   assert.deepEqual(hits[0], { type: 'hit', kind: 'cannon', x: 5.5, y: 2.5, radius: 1.0 });
   near(t.hp, 200 - 18, 'the target takes the full damage');
-  near(a.hp, 200 - 6, 'splash at half distance minus armor');
+  near(a.hp, 200 - 3, 'splash at half distance minus armor');
   near(b.hp, 200 - 9, 'splash at half distance, no armor');
   assert.equal(c.hp, 200, 'outside the radius is untouched');
   assert.deepEqual(g.state.projectiles, []);
@@ -389,7 +389,7 @@ test('one hit: damage first, then slow and poison', () => {
     if (h.step().some((ev) => ev.type === 'hit')) break;
   }
   near(e2.hp, 200 - TOWERS.venom.levels[0].damage);
-  assert.deepEqual(e2.poisons, [{ dps: 6, ticks: 120 }]);
+  assert.deepEqual(e2.poisons, [{ dps: 9, ticks: 150 }]);
 });
 
 // --- a target that is gone -------------------------------------------------------
@@ -448,11 +448,11 @@ test('a target that dies mid-flight is gone too, and is paid once', () => {
 // --- chain -------------------------------------------------------------------------
 
 test('chain: order, damage falloff, radius and no repeats', () => {
-  // Tesla at (3,2): damage 10, range 2.0, chain { jumps: 2, radius: 1.5,
-  // falloff: 0.7 }. Mode 'last' picks A (way 6) as the first target.
-  //   A cell (4,2) -> (4.5,2.5)   hit 1: 10
-  //   B cell (4,3) -> (4.5,3.5)   d 1.0 from A, hit 2: 7
-  //   C cell (5,3) -> (5.5,3.5)   d 1.0 from B, hit 3: 4.9
+  // Tesla at (3,2): damage 14, range 2.4, chain { jumps: 2, radius: 1.8,
+  // falloff: 0.75 }. Mode 'last' picks A (way 6) as the first target.
+  //   A cell (4,2) -> (4.5,2.5)   hit 1: 14
+  //   B cell (4,3) -> (4.5,3.5)   d 1.0 from A, hit 2: 10.5
+  //   C cell (5,3) -> (5.5,3.5)   d 1.0 from B, hit 3: 7.875
   //   D cell (5,4) -> (5.5,4.5)   never reached, jumps run out
   const g = gameOf();
   const id = build(g, 'tesla', 3, 2);
@@ -471,9 +471,9 @@ test('chain: order, damage falloff, radius and no repeats', () => {
   assert.deepEqual(chain.points, [
     { x: 3.5, y: 2.5 }, { x: 4.5, y: 2.5 }, { x: 4.5, y: 3.5 }, { x: 5.5, y: 3.5 },
   ]);
-  near(a.hp, 190, 'first hit');
-  near(b.hp, 193, 'second hit, damage x falloff');
-  near(c.hp, 195.1, 'third hit, damage x falloff squared');
+  near(a.hp, 186, 'first hit');
+  near(b.hp, 189.5, 'second hit, damage x falloff');
+  near(c.hp, 192.125, 'third hit, damage x falloff squared');
   assert.equal(d.hp, 200, 'the jumps ran out before D');
   assert.equal(g.state.projectiles.length, 0, 'a tesla hits at once');
 });
@@ -492,13 +492,13 @@ test('chain: the bolt stops when nothing is near, and skips the dead', () => {
     }
   }
   assert.deepEqual(chain2.points, [{ x: 3.5, y: 2.5 }, { x: 4.5, y: 2.5 }]);
-  near(alone.hp, 190);
+  near(alone.hp, 186);
   assert.equal(far.hp, 200);
   // A dead enemy is not jumped to.
   const h = gameOf();
   build(h, 'tesla', 3, 2);
   // 'last' picks the enemy on (4,2) (way 6 beats way 5), which dies to the
-  // 10 damage; the bolt must then jump to the one still alive.
+  // 14 damage; the bolt must then jump to the one still alive.
   h.command({ type: 'target', id: h.state.towers[0].id, mode: 'last' });
   const t = ground(h, 'grunt', 4, 2, { nc: 5, nr: 2, hp: 5 });
   const other = ground(h, 'grunt', 4, 3, { nc: 5, nr: 3, hp: 200 });
@@ -511,7 +511,7 @@ test('chain: the bolt stops when nothing is near, and skips the dead', () => {
   assert.equal(chain3.points.length, 3, 'the bolt still jumps to the living one');
   assert.deepEqual([chain3.points[2].x, chain3.points[2].y], [4.5, 3.5]);
   assert.equal(t.hp, 0);
-  near(other.hp, 193);
+  near(other.hp, 189.5);
 });
 
 // --- the tower can change while a shot is in the air ------------------------------

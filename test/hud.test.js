@@ -221,7 +221,7 @@ test('statLines show damage, range, shots per second and the special', () => {
 
 test('nextLevelLines show what gets better and stop at the top level', () => {
   const l1 = nextLevelLines(tower('arrow', 1, 20));
-  assert.ok(l1.includes('Damage 8 → 14'));
+  assert.ok(l1.includes('Damage 8 → 13'));
   assert.ok(l1.some((l) => l.startsWith('Shots/s')));
   const l2 = nextLevelLines(tower('cannon', 2, 85));
   assert.ok(l2.includes('Wider splash'));

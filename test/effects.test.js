@@ -32,21 +32,21 @@ test('dead enemy: all effects return 0 and change nothing', () => {
 
 // --- damage: armor, pierce, floor of 1, never below 0 --------------------
 
-test('damage uses armor from ENEMIES (grunt 0, tank 3)', () => {
+test('damage uses armor from ENEMIES (grunt 0, tank 6)', () => {
   const g = enemy('grunt'); // armor 0
   assert.equal(damage(g, 10), 10);
   assert.equal(g.hp, 20);
-  const t = enemy('tank'); // armor 3
-  assert.equal(damage(t, 10), 7);
-  assert.equal(t.hp, 83);
+  const t = enemy('tank'); // armor 6
+  assert.equal(damage(t, 10), 4);
+  assert.equal(t.hp, 86);
 });
 
 test('damage never loses less than 1, even against heavy armor', () => {
-  const t = enemy('tank'); // armor 3
-  assert.equal(damage(t, 2), 1); // max(1, 2 - 3)
+  const t = enemy('tank'); // armor 6
+  assert.equal(damage(t, 2), 1); // max(1, 2 - 6)
   assert.equal(damage(t, 3), 1); // max(1, 0)
   assert.equal(t.hp, 88);
-  const b = enemy('boss'); // armor 5
+  const b = enemy('boss'); // armor 9
   assert.equal(damage(b, 4), 1);
 });
 
