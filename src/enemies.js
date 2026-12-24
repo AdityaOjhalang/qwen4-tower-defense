@@ -3,7 +3,7 @@
 // timers, no Math.random. Everything is deterministic.
 
 import { ENEMIES, TICK_RATE, enemyHp } from './data.js';
-import { slowFactor } from './effects.js';
+import { heal, slowFactor } from './effects.js';
 
 // Make one enemy of `type` at waveIndex (0-based). The rng is used twice in a
 // fixed order: the spawn is picked when there are several spawns, then the
@@ -30,7 +30,9 @@ export function makeEnemy(game, type, waveIndex) {
     p: 0, // 0..1 between (c, r) and (nc, nr)
     slows: [],
     poisons: [],
-    healIn: 0, // task 7 (healers) counts this down
+    // Step 5 already runs on the spawn tick, so count one extra: the first
+    // heal lands exactly heal.every ticks after the enemy appeared.
+    healIn: def.heal ? def.heal.every + 1 : 0,
   };
   if (!flying) {
     const ns = game.grid.nextStep(spawn.c, spawn.r);
@@ -134,8 +136,8 @@ function moveFlyer(e, grid) {
   return false;
 }
 
-// Remove the dead: bounty, kills, earned. No bounty and no split for leaks
-// (they are gone before this). Split children come in task 7.
+// Remove the dead: bounty, kills, earned, and the splitter's children. No
+// bounty and no split for leaks (they are gone before this).
 export function removeDead(game, events) {
   const st = game.state;
   const survivors = [];
@@ -148,13 +150,76 @@ export function removeDead(game, events) {
       events.push({
         type: 'kill', id: e.id, enemy: e.type, x: e.x, y: e.y, bounty,
       });
-      // Task 7: a splitter spawns its split.count children here, at the same
-      // place on the same path step, with the hp of the current wave.
+      const split = ENEMIES[e.type].split;
+      if (split) {
+        for (let i = 0; i < split.count; i++) {
+          survivors.push(makeChild(game, split.type, e));
+        }
+      }
     } else {
       survivors.push(e);
     }
   }
   st.enemies = survivors;
+}
+
+// One split child of `parent`: its own id, its own speed from the rng, empty
+// slow and poison lists, the hp of the current wave, and the same place on
+// the same path step.
+function makeChild(game, type, parent) {
+  const st = game.state;
+  const def = ENEMIES[type];
+  const hp = enemyHp(type, st.wave - 1);
+  const child = {
+    id: st.nextId++,
+    type,
+    hp,
+    maxHp: hp,
+    speed: def.speed * (0.95 + 0.1 * game.rng.next()),
+    x: parent.x,
+    y: parent.y,
+    c: parent.c,
+    r: parent.r,
+    nc: parent.nc,
+    nr: parent.nr,
+    p: parent.p,
+    slows: [],
+    poisons: [],
+    healIn: def.heal ? def.heal.every + 1 : 0,
+  };
+  if (!def.flying && child.nc === null) {
+    const ns = game.grid.nextStep(child.c, child.r);
+    if (ns) {
+      child.nc = ns.c;
+      child.nr = ns.r;
+    }
+  }
+  return child;
+}
+
+// Step 5: every living healer counts healIn down. When it reaches 0 the
+// healer pulses: one heal event, and every OTHER living enemy within
+// heal.radius is healed (flyers and other healers too). A dead healer does
+// not heal, and one killed earlier in the same tick is not healed.
+export function tickHealers(game, events) {
+  const st = game.state;
+  for (const e of st.enemies) {
+    if (e.hp <= 0) continue;
+    const healDef = ENEMIES[e.type].heal;
+    if (!healDef) continue;
+    e.healIn -= 1;
+    if (e.healIn > 0) continue;
+    e.healIn = healDef.every;
+    events.push({
+      type: 'heal', id: e.id, x: e.x, y: e.y, radius: healDef.radius,
+    });
+    for (const other of st.enemies) {
+      if (other === e || other.hp <= 0) continue;
+      const d = Math.hypot(other.x - e.x, other.y - e.y);
+      if (d > healDef.radius) continue;
+      heal(other, healDef.amount);
+    }
+  }
 }
 
 // After the grid changes (a tower built or sold mid-wave): enemies standing

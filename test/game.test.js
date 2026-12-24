@@ -501,9 +501,13 @@ test('re-routing: a tower built mid-wave changes the way, a sell shortens it', (
   const leakA = runUntilLeak(a);
   assert.ok(leakA !== null);
   // B: build at (3,0) once the enemy is on its way: the way must detour.
+  // The arrow tower shoots on the way, so the grunt gets hp enough to
+  // survive to the goal: this test is about the way, not about combat.
   const b = start();
   run(b, 50);
   const e = b.state.enemies[0];
+  e.hp = 100000;
+  e.maxHp = 100000;
   assert.equal(e.c, 0);
   assert.equal(e.r, 0);
   assert.ok(b.command({ type: 'build', tower: 'arrow', c: 3, r: 0 }).ok);
@@ -526,6 +530,8 @@ test('re-routing: a tower built mid-wave changes the way, a sell shortens it', (
   // it finishes that step, then the original way is open again.
   const c = start();
   run(c, 50);
+  c.state.enemies[0].hp = 100000; // survives the tower, as in B
+  c.state.enemies[0].maxHp = 100000;
   const idC = c.command({ type: 'build', tower: 'arrow', c: 3, r: 0 }).id;
   run(c, 50);
   const e2 = c.state.enemies[0];

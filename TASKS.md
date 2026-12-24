@@ -11,7 +11,7 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 | 4 | Effects: armor, slow, poison, heal | src/effects.js | medium | done (try 1) |
 | 5 | Game core: commands, waves, movement, win/lose | src/game.js, src/enemies.js | hard | done (try 1) |
 | 6 | Combat: targeting, projectiles, splash, chain | src/combat.js, src/game.js | hard | done (try 1) |
-| 7 | Healer, splitter, flyer, boss in the game | src/enemies.js, src/game.js | medium | |
+| 7 | Healer, splitter, flyer, boss in the game | src/enemies.js, src/game.js | medium | done (try 1) |
 | 8 | Save, load, replay | src/save.js | hard | |
 | 9 | First playable: page, server, canvas, mouse | index.html, serve.js, src/ui/ | medium | |
 | 10 | HUD: build bar, tower panel, pause, speed, touch | src/ui/ | hard | |

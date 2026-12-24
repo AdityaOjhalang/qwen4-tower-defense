@@ -1,5 +1,7 @@
 # Scoreboard
 
+\* From task 6 on, two other projects share the same GPU, so minutes are not comparable.
+
 | Task | Level | Try | Result | Minutes | What went wrong | Missed by Qwen4's own tests |
 |------|-------|-----|--------|---------|-----------------|------------------------------|
 | 1 rng + clock | easy | 1 | PASS | 1.5 | Nothing. Found and fixed its own seed collision (-1 and 0) while working. | - |
@@ -8,3 +10,4 @@
 | 4 effects | medium | 1 | PASS | 1.5 | Nothing. Its own tests caught a missing poison countdown before hand-in. | - |
 | 5 game core | hard | 1 | PASS | 6 | Nothing. Exact speeds, re-routing, refusals all right the first time. | - |
 | 6 combat | hard | 1 | PASS | 7.5* | Nothing in the code. My brief was impossible in one point (an old test had to break). Qwen4 reported that openly with the exact cause instead of hiding it. | - |
+| 7 healer + splitter | medium | 1 | PASS | 7* | Nothing. Small tidy diff, old test repaired without weakening it. | - |

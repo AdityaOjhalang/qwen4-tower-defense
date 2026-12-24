@@ -9,7 +9,7 @@ import {
 } from './data.js';
 import { tickEffects } from './effects.js';
 import { aimAndFire, moveProjectiles } from './combat.js';
-import { makeEnemy, moveAll, removeDead, rerouteWalkers } from './enemies.js';
+import { makeEnemy, moveAll, removeDead, rerouteWalkers, tickHealers } from './enemies.js';
 
 // Exact command key sets: junk fields are refused too.
 const CMD_KEYS = {
@@ -259,8 +259,7 @@ export class Game {
     this._spawnDue(events); // 2
     moveAll(this, events); // 3, leaks handled inside
     for (const e of st.enemies) tickEffects(e); // 4
-    // 5. healers (task 7): count healIn down, heal within radius every
-    //    heal.every ticks.
+    tickHealers(this, events); // 5
     for (const t of st.towers) { // cooldown bookkeeping for task 6
       if (t.cooldown > 0) t.cooldown -= 1;
     }
