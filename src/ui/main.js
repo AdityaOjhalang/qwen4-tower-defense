@@ -1,8 +1,7 @@
 // Starts the page: builds the tower buttons, keeps the shared UI state, runs
 // the game loop (requestAnimationFrame + FixedClock) and calls the renderer,
-// the panel (panel.js), the input (input.js) and the effects (fx.js). UI
-// code: DOM, Math.random and performance.now are fine here. The game state
-// is only ever changed through game.command and game.step.
+// panel, input and effects. UI code: DOM, Math.random and performance.now are
+// fine here. Game state changes only through game.command and game.step.
 
 import { Game } from '../game.js';
 import { MAPS } from '../maps.js';
@@ -12,6 +11,11 @@ import { computeLayout, cellCenter, pixelToCell } from './view.js';
 import { renderFrame } from './render.js';
 import { nextSpeed, nextWaveText, waveClearText } from './hud.js';
 import { createFx, addEventFx, tickFx, clearFx } from './fx.js';
+import { Particles } from './particles.js';
+import { createTerrainCache } from './terrain.js';
+import { createTowerAnims } from './towers.js';
+import { createEnemyAnims } from './enemies.js';
+import { createScreenFx, onFxEvent, updateScreenFx } from './effects.js';
 import { createTowerButtons } from './towerbuttons.js';
 import { createPanel } from './panel.js';
 import { wireInput } from './input.js';
@@ -21,23 +25,24 @@ const SEED = 1;
 const TOAST_MS = 2000; // refused actions show for about 2 seconds
 const TOWER_TYPES = Object.keys(TOWERS); // keys 1 to 6 pick these, in order
 
-const canvas = document.getElementById('game');
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
 const ctx = canvas.getContext('2d');
-const mapEl = document.getElementById('map');
-const moneyEl = document.getElementById('money');
-const livesEl = document.getElementById('lives');
-const waveEl = document.getElementById('wave');
-const nextEl = document.getElementById('next');
-const startBtn = document.getElementById('start');
-const pauseBtn = document.getElementById('pause');
-const speedBtn = document.getElementById('speed');
-const bannerEl = document.getElementById('banner');
-const bannerMsg = document.getElementById('banner-msg');
-const againBtn = document.getElementById('again');
-const toastEl = document.getElementById('toast');
+const mapEl = $('map');
+const moneyEl = $('money');
+const livesEl = $('lives');
+const waveEl = $('wave');
+const nextEl = $('next');
+const startBtn = $('start');
+const pauseBtn = $('pause');
+const speedBtn = $('speed');
+const bannerEl = $('banner');
+const bannerMsg = $('banner-msg');
+const againBtn = $('again');
+const toastEl = $('toast');
 
-// The shared UI state: the modules (panel.js, input.js) read and write it.
-// `game` is replaced by "Play again"; window.td.game always sees the new one.
+// The shared UI state (panel.js and input.js read and write it). `game` is
+// replaced by "Play again"; window.td.game always sees the new one.
 const ui = {
   game: null,
   paused: false,
@@ -46,7 +51,7 @@ const ui = {
   panelTowerId: null, // tower shown in #panel, null when closed
   previewCell: null, // cell the build preview sits on (mouse hover or touch)
 };
-ui.game = newGame();
+ui.game = new Game({ map: MAP, seed: SEED });
 
 const clock = new FixedClock({ tickRate: 60, maxTicks: 30 });
 let layout = { cell: 0, ox: 0, oy: 0 };
@@ -56,9 +61,21 @@ let prevPos = new Map(); // enemy id -> { x, y } at the previous tick
 let lastTime = performance.now();
 const fx = createFx();
 
-function newGame() {
-  return new Game({ map: MAP, seed: SEED });
-}
+// Everything that lives only in the UI, never in game.state: particles, the
+// cached terrain, animation state, screen shake, leak flash, effect clock.
+const particles = new Particles(400);
+const terrain = createTerrainCache();
+const towerAnims = createTowerAnims();
+const enemyAnims = createEnemyAnims();
+const screen = createScreenFx();
+let visTime = 0; // real seconds the effects run on; frozen while paused
+let fxCarry = 0; // leftover time for the frame-based fx lists
+const reduced = { on: false };
+try {
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  reduced.on = mq.matches;
+  mq.addEventListener('change', (ev) => { reduced.on = ev.matches; });
+} catch { /* no matchMedia: full motion */ }
 
 // --- buttons ---------------------------------------------------------------
 
@@ -69,60 +86,54 @@ function startWave() {
   const res = ui.game.command({ type: 'startWave' });
   if (!res.ok) toast(res.error);
 }
-startBtn.addEventListener('click', (ev) => {
-  if (ev.detail > 0) startBtn.blur();
-  startWave();
-});
 
-function togglePause() {
-  ui.paused = !ui.paused;
-  updatePauseBtn();
-}
-function updatePauseBtn() {
-  pauseBtn.textContent = ui.paused ? 'Resume' : 'Pause';
-}
+function togglePause() { ui.paused = !ui.paused; updatePauseBtn(); }
+
+function updatePauseBtn() { pauseBtn.textContent = ui.paused ? 'Resume' : 'Pause'; }
+
 function cycleSpeed() {
   ui.speed = nextSpeed(ui.speed);
   speedBtn.textContent = `${ui.speed}x`;
 }
-pauseBtn.addEventListener('click', (ev) => {
-  if (ev.detail > 0) pauseBtn.blur();
-  togglePause();
-});
-speedBtn.addEventListener('click', (ev) => {
-  if (ev.detail > 0) speedBtn.blur();
-  cycleSpeed();
-});
+
+// A click with a real pointer drops the focus, so a later Space acts once.
+function onRealClick(btn, fn) {
+  btn.addEventListener('click', (ev) => {
+    if (ev.detail > 0) btn.blur();
+    fn();
+  });
+}
+onRealClick(startBtn, startWave);
+onRealClick(pauseBtn, togglePause);
+onRealClick(speedBtn, cycleSpeed);
+onRealClick(againBtn, playAgain);
 
 // The game pauses by itself while the page is hidden. Coming back, the
 // clock starts fresh, so no time jumped ahead while the page was hidden.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    ui.paused = true;
-    updatePauseBtn();
-  } else {
-    clock.reset();
-    lastTime = performance.now();
-  }
+  if (document.hidden) { ui.paused = true; updatePauseBtn(); }
+  else { clock.reset(); lastTime = performance.now(); }
 });
 
-againBtn.addEventListener('click', (ev) => {
-  if (ev.detail > 0) againBtn.blur();
-  ui.game = newGame();
+function playAgain() {
+  ui.game = new Game({ map: MAP, seed: SEED });
   clock.reset();
-  ui.selectedType = null;
-  ui.panelTowerId = null;
-  ui.previewCell = null;
-  ui.paused = false;
-  ui.speed = 1;
+  Object.assign(ui, {
+    selectedType: null, panelTowerId: null, previewCell: null,
+    paused: false, speed: 1,
+  });
   prevPos = new Map();
   clearFx(fx);
+  particles.clear();
+  towerAnims.clear();
+  enemyAnims.clear();
+  screen.shake = 0; screen.flash = 0; visTime = 0; fxCarry = 0;
   bannerEl.hidden = true;
   toastEl.hidden = true;
   updatePauseBtn();
   speedBtn.textContent = `${ui.speed}x`;
   towerButtons.update();
-});
+}
 
 // --- toast ------------------------------------------------------------------
 
@@ -131,19 +142,14 @@ function toast(text) {
   toastEl.textContent = text;
   toastEl.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-  }, TOAST_MS);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, TOAST_MS);
 }
 
 // --- building -----------------------------------------------------------------
 
 function tryBuild(c, r) {
   const res = ui.game.command({ type: 'build', tower: ui.selectedType, c, r });
-  if (!res.ok) {
-    toast(res.error);
-    return;
-  }
+  if (!res.ok) { toast(res.error); return; }
   ui.previewCell = null; // the built tower takes the preview's place
 }
 
@@ -177,29 +183,20 @@ function clientToCell(x, y) {
 }
 
 window.td = {
-  get game() {
-    return ui.game;
-  },
+  get game() { return ui.game; },
   cellToClient,
   clientToCell,
+  particles,
 };
 
 // --- panel and input -----------------------------------------------------------
 
 const panel = createPanel({ ui, toast, cellToClient, getLayout: () => layout });
 wireInput({
-  ui,
-  canvas,
-  towerTypes: TOWER_TYPES,
-  clientToCell,
+  ui, canvas, towerTypes: TOWER_TYPES, clientToCell,
   actions: {
-    chooseType,
-    tryBuild,
-    startWave,
-    togglePause,
-    cycleSpeed,
-    upgrade: panel.doUpgrade,
-    sell: panel.doSell,
+    chooseType, tryBuild, startWave, togglePause, cycleSpeed,
+    upgrade: panel.doUpgrade, sell: panel.doSell,
   },
 });
 
@@ -223,6 +220,8 @@ function handleEvents(events) {
       chooseType(null);
     } else {
       addEventFx(fx, ev); // shot, hit, chain; anything else is ignored
+      if (ev.type === 'shot') towerAnims.onShot(ev);
+      onFxEvent(screen, particles, ev, reduced.on ? 0.3 : 1);
     }
   }
 }
@@ -242,12 +241,8 @@ function buildOverlay() {
   if (ui.panelTowerId !== null) {
     const t = ui.game.state.towers.find((x) => x.id === ui.panelTowerId);
     if (t) {
-      const def = TOWERS[t.type];
-      overlay.selected = {
-        c: t.c, r: t.r,
-        range: def.levels[t.level - 1].range,
-        color: def.color,
-      };
+      overlay.selected = { c: t.c, r: t.r,
+        range: TOWERS[t.type].levels[t.level - 1].range, color: TOWERS[t.type].color };
     }
   }
   if (ui.selectedType !== null && ui.previewCell !== null) {
@@ -264,17 +259,36 @@ function buildOverlay() {
 function frame(now) {
   const elapsed = now - lastTime;
   lastTime = now;
-  const ticks = clock.advance(elapsed, ui.paused ? 0 : ui.speed);
+  const running = !ui.paused;
+  const dt = Math.min(0.05, Math.max(0, elapsed / 1000)); // real seconds
+  const ticks = clock.advance(elapsed, running ? ui.speed : 0);
   for (let i = 0; i < ticks; i++) {
     savePositions();
     handleEvents(ui.game.step());
   }
-  tickFx(fx);
+  towerAnims.sync(ui.game.state.towers);
+  if (running) {
+    // Effects run on real time and freeze while paused.
+    visTime += dt;
+    particles.update(dt);
+    fxCarry += dt;
+    let aged = 0;
+    while (fxCarry >= 1 / 60 && aged < 4) { tickFx(fx); fxCarry -= 1 / 60; aged += 1; }
+    if (aged === 4) fxCarry = 0; // never save up a backlog
+    updateScreenFx(screen, dt, reduced.on);
+    towerAnims.update(dt);
+    enemyAnims.update(dt, ui.game.state.enemies, prevPos);
+  }
   updateHud();
   towerButtons.update();
   panel.update();
   renderFrame(ctx, cssW, cssH, layout, ui.game.grid, ui.game.state, fx,
-    clock.alpha, prevPos, buildOverlay());
+    clock.alpha, prevPos, buildOverlay(), {
+      terrain, particles, towerAnims, enemyAnims,
+      time: visTime, screen,
+      placing: ui.selectedType !== null,
+      dpr: window.devicePixelRatio || 1,
+    });
   requestAnimationFrame(frame);
 }
 

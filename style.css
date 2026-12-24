@@ -66,11 +66,12 @@ html, body {
    apart on a 360 px phone (even with 5-digit money); only the fonts, the
    gaps and the button padding shrink. */
 @media (max-width: 560px) {
-  #topbar { gap: 6px; padding: 8px 8px; }
+  #topbar { gap: 6px; padding: 8px 8px; flex-wrap: wrap; }
   .stat { font-size: 11px; }
   .stat b { font-size: 13px; margin-left: 2px; }
   #pause,
   #speed { padding: 4px 6px; font-size: 12px; }
+  #next { order: 10; flex: 1 1 100%; text-align: center; }
 }
 
 #map {
@@ -128,7 +129,9 @@ html, body {
   touch-action: manipulation;
 }
 
-.tower-cost { color: #ffd54f; font-weight: 600; }
+.tower-icon { display: block; flex: 0 0 auto; }
+.tower-name { font-size: 10px; line-height: 1.1; }
+.tower-cost { color: #ffd54f; font-weight: 600; font-size: 11px; }
 .tower-btn.selected { border-color: #ffd54f; background: #2a3342; }
 .tower-btn.poor { opacity: 0.45; }
 
@@ -150,14 +153,13 @@ html, body {
 
 #start:hover { background: #35915c; }
 
-/* Which enemies come next: a small chip over the top-left of the map. */
+/* Which enemies come next: a chip in the top bar, so it never covers the
+   map at any window size. On narrow screens it takes its own wrapped row. */
 #next {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  max-width: calc(100% - 16px);
-  padding: 5px 10px;
-  background: rgba(22, 27, 36, 0.88);
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 4px 10px;
+  background: #1f2733;
   border: 1px solid #232a36;
   border-radius: 8px;
   color: #9aa4b2;
@@ -165,7 +167,6 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
 }
 
 #next:empty { display: none; }
@@ -333,10 +334,13 @@ html, body {
 }
 
 /* Phone in landscape (e.g. 844 x 390): bars go to the sides so the map
-   keeps the full height. */
+   keeps the full height. The side bar has a fixed narrow width, so the map
+   never depends on the length of the #next text, and #next wraps inside it. */
 @media (orientation: landscape) and (max-height: 520px) {
   #app { flex-direction: row; }
   #topbar {
+    flex: 0 0 130px;
+    width: 130px;
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
@@ -345,6 +349,7 @@ html, body {
     border-bottom: none;
     border-right: 1px solid #232a36;
   }
+  #next { flex: 0 0 auto; white-space: normal; overflow-wrap: break-word; text-align: center; }
   .stat { font-size: 12px; }
   .stat b { font-size: 14px; margin-left: 0; display: block; }
   #footer {
@@ -354,6 +359,7 @@ html, body {
     border-left: 1px solid #232a36;
   }
   #towers { flex-direction: column; flex: 0 0 auto; }
-  .tower-btn { min-height: 40px; font-size: 10px; }
+  .tower-btn { min-height: 40px; font-size: 10px; flex-direction: row; gap: 6px; }
+  .tower-icon { width: 18px !important; height: 18px !important; }
   #start { width: 100%; min-height: 44px; }
 }
