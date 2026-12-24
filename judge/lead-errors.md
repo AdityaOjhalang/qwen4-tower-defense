@@ -1,0 +1,11 @@
+# Lead errors (count against Claude, not Qwen4)
+- T6 test: dummy enemies had x/y that did not match c/r/nc/nr/p; the game rightly recomputed x/y. 3 false failures. Fixed the helper, no check lowered.
+- T6 brief: said "node --test must pass" and "do not touch other files", but adding combat had to break one T5 test (a tower next to the path now shoots). Impossible brief. Mini follow-up, no try used.
+- T7 test: my loop stopped before the first enemy had spawned. 1 false failure, fixed.
+- T8 test: compared JSON text, so a different key order counted as a difference. The spec never promised key order. 3 false failures, fixed by comparing sorted keys.
+- T14 spec: did not say whether td.editor.open is a value or a function. 7 false failures from one ambiguous word. Test now looks at the visible editor.
+- T15 spec: "mixes towers" had no number, my test wanted 3 kinds. Number added to the spec after try 1. Try 1 still counts as failed: it built only snipers on 2 maps, which fails any reading.
+- T16: added a target (arrows reach wave 5) to spec and test before the first try, level raised to hard.
+- T17 test: read the end banner as raw text, so 'Kills 5' and 'Waves 3' ran together. Now reads the visible text. (Not the reason for the failed try.)
+- T12 test: after adding the menu click to my helper, the click counted as the first gesture. 1 false failure in the T17 run, fixed.
+- T17 test: broke the save while a game was running; the page rightly saved again on leaving. Now breaks it after the page is closed (3 kinds of damage). 1 false failure in try 2.

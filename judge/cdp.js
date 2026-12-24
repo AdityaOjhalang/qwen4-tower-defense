@@ -1,0 +1,29 @@
+// tiny headless browser driver over CDP, no installs
+import {spawn} from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import net from 'node:net';
+const here=path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i,'$1'));
+const EXE=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
+export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const freePort=()=>new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p))})});
+export async function startServer(){const port=await freePort(); const p=spawn(process.execPath,['serve.js',String(port)],{cwd:path.join(here,'..'),env:{...process.env,PORT:String(port)}}); let out=''; p.stdout.on('data',d=>out+=d); p.stderr.on('data',d=>out+=d); for(let i=0;i<50;i++){try{const r=await fetch(`http://127.0.0.1:${port}/`); if(r.ok) return {port,url:`http://127.0.0.1:${port}/`,stop:()=>p.kill(),out:()=>out};}catch{} await sleep(100);} p.kill(); throw new Error('server did not start: '+out);}
+export async function browser({width=1280,height=800,mobile=false,scale=1}={}){
+  const port=await freePort(); const prof=path.join(here,'.profiles',String(port)); fs.mkdirSync(prof,{recursive:true});
+  const p=spawn(EXE,['--headless=new',`--remote-debugging-port=${port}`,`--user-data-dir=${prof}`,'--no-first-run','--no-default-browser-check','--mute-audio','--autoplay-policy=user-gesture-required','about:blank'],{stdio:'ignore'});
+  let ws; for(let i=0;i<80&&!ws;i++){try{const l=await (await fetch(`http://127.0.0.1:${port}/json`)).json(); ws=l.find(t=>t.type==='page')?.webSocketDebuggerUrl;}catch{} if(!ws) await sleep(100);}
+  const s=new WebSocket(ws); await new Promise(r=>s.onopen=r); let id=0; const wait=new Map(); const logs=[]; const hs=[];
+  s.onmessage=m=>{const d=JSON.parse(m.data); if(d.id){const w=wait.get(d.id); wait.delete(d.id); d.error?w[1](new Error(JSON.stringify(d.error))):w[0](d.result);} else {if(d.method==='Runtime.exceptionThrown') logs.push('EXC '+(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text)); if(d.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(d.params.type)) logs.push(d.params.type+' '+d.params.args.map(a=>a.value??a.description).join(' ')); if(d.method==='Log.entryAdded'&&d.params.entry.level==='error') logs.push('LOG '+d.params.entry.text+' '+(d.params.entry.url||'')); if(d.method==='Page.javascriptDialogOpening'){logs.push('DIALOG '+d.params.type+' '+d.params.message); send('Page.handleJavaScriptDialog',{accept:true,promptText:b.promptText??''});} hs.forEach(h=>h(d));}};
+  const send=(method,params={})=>new Promise((a,r)=>{wait.set(++id,[a,r]); s.send(JSON.stringify({id,method,params}))});
+  for(const m of ['Page.enable','Runtime.enable','Log.enable','Network.enable']) await send(m);
+  const size=async(w,h,m=mobile,sc=scale)=>{await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:sc,mobile:m}); await send('Emulation.setTouchEmulationEnabled',{enabled:m,maxTouchPoints:m?5:1});}; await size(width,height);
+  const b={send,logs,size,promptText:'',
+    goto:async u=>{const done=new Promise(r=>hs.push(d=>d.method==='Page.loadEventFired'&&r())); await send('Page.navigate',{url:u}); await done; await sleep(400);},
+    eval:async(e)=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true,userGesture:false}); if(r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text); return r.result.value;},
+    shot:async(name)=>{const r=await send('Page.captureScreenshot',{format:'png'}); const f=path.join(here,'shots',name+'.png'); fs.mkdirSync(path.dirname(f),{recursive:true}); fs.writeFileSync(f,Buffer.from(r.data,'base64')); return f;},
+    move:(x,y)=>send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y}),
+    click:async(x,y,button='left')=>{await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y}); await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,clickCount:1}); await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button,clickCount:1}); await sleep(60);},
+    drag:async(pts)=>{await send('Input.dispatchMouseEvent',{type:'mousePressed',x:pts[0][0],y:pts[0][1],button:'left',clickCount:1}); for(const [x,y] of pts) await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:'left',buttons:1}); const l=pts.at(-1); await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:l[0],y:l[1],button:'left',clickCount:1}); await sleep(60);},
+    tap:async(x,y)=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]}); await sleep(30); await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await sleep(80);},
+    touchDrag:async(pts)=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pts[0][0],y:pts[0][1]}]}); for(const [x,y] of pts) {await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]}); await sleep(10);} await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await sleep(80);},
+    key:async(k,code=k)=>{const t=k.length===1?{text:k}:{}; await send('Input.dispatchKeyEvent',{type:'keyDown',key:k,code,...t}); await send('Input.dispatchKeyEvent',{type:'keyUp',key:k,code}); await sleep(60);},
+    rect:sel=>b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2,vis:r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'}})()`),
+    close:async()=>{try{await send('Browser.close')}catch{} p.kill(); await sleep(300); try{fs.rmSync(prof,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}}};
+  return b;}
