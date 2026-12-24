@@ -1,0 +1,111 @@
+# Can a free local model code? Qwen4 builds a tower defense game
+
+**Status:** running, 14 of 17 tasks finished (Dec 24, 2026).
+
+## 1. Question and answer so far
+
+How well does Qwen4, a free model on a home PC, write real code when a stronger model plans and checks its work?
+
+So far it has finished all 14 tasks, 10 of them on the first try and none needing a rescue. It is strong on clearly described logic, but on hard and visual tasks it often hands in work with real bugs and says it is done, so somebody has to check it.
+
+![The game on a PC](docs/game-pc.png)
+
+*A staged test scene with extra money and lives, to show all towers at once.*
+
+## 2. Setup
+
+| Part | Details |
+|---|---|
+| Coder | Qwen4-35B-A3B (NVFP4) on Basalt 0.11.0 |
+| PC | RTX 5080 with 16 GB, 62 GB RAM |
+| Lead and judge | Claude Opus 5.6 |
+| Project | Browser tower defense, plain JavaScript, no libraries, no build step, PC and phone |
+
+## 3. Method
+
+- **Qwen4 wrote all project code and its own tests.** Claude wrote the plan ([TASKS.md](TASKS.md)), the interfaces ([SPEC.md](SPEC.md)), the briefs, the scores and this report. Claude did not write or fix any project code.
+- Each try was a new session with a written brief. Qwen4 could not see earlier chats.
+- Claude judged each try with hidden tests, read the changes, and looked at screenshots of the visual tasks.
+- Up to 3 tries per task. After a failure, Qwen4 was told what behaved wrongly, but not how it was tested.
+- If the brief or the hidden test was wrong, that counted against Claude and cost Qwen4 no try.
+
+**Rules that changed on the way**
+
+- From task 6 on, other projects used the same GPU. Minutes before and after that are not comparable.
+- There was no fixed time limit at first. A limit of 60 minutes per try came later. No try has come close to it.
+- The project was local only until task 15. Until then only accepted work was committed, so the failed first versions of tasks 10, 11, 13 and 14 are described in the scoreboard but are not in the history. From task 15 on, every try is committed.
+- After the first try of task 14 failed, Claude added one stricter check for the reported bugs. No check was made easier.
+
+## 4. Results
+
+| Level | Tasks | First try | After fixes | Failed |
+|---|---|---|---|---|
+| Easy | 3 | 3 | 0 | 0 |
+| Medium | 5 | 4 | 1 | 0 |
+| Hard | 6 | 3 | 3 | 0 |
+| **All** | **14** | **10** | **4** | **0** |
+
+| # | Task | Level | Passed on try | Minutes, all tries |
+|---|---|---|---|---|
+| 1 | Random numbers and clock | easy | 1 | 1.5 |
+| 2 | Grid and pathfinding | medium | 1 | 2.9 |
+| 3 | Game data and maps | easy | 1 | 2 |
+| 4 | Slow, poison and other effects | medium | 1 | 1.5 |
+| 5 | Game core | hard | 1 | 6 |
+| 6 | Combat | hard | 1 | 7.5* |
+| 7 | Healer and splitter enemies | medium | 1 | 7* |
+| 8 | Save, load, exact replay | hard | 1 | 10.5* |
+| 9 | First playable version | medium | 1 | 5* |
+| 10 | Controls for mouse, keys and touch | hard | 2 | 15* |
+| 11 | Graphics and particles | medium | 3 | 37* |
+| 12 | Sound made in code | easy | 1 | 9.5* |
+| 13 | Map share codes | hard | 2 | 25.5* |
+| 14 | Map editor | hard | 2 | 14* |
+| 15 | Bot that plays the game | hard | running | |
+| 16 | Balance | medium | open | |
+| 17 | Menu, saving, replays in the page | medium | open | |
+
+\* GPU shared with other projects. Every try with its problems is in [SCOREBOARD.md](SCOREBOARD.md).
+
+## 5. What it did well, and where it failed
+
+**Good**
+
+- **Exact logic from a clear description.** The whole engine (tasks 1 to 8) passed on the first try, including saving in the middle of a wave and replays that end in exactly the same state.
+- **Honest about a conflict.** In task 6 the brief was impossible in one point. Qwen4 reported the exact cause and did not hide it or weaken the test.
+- **Good repairs.** Every failed task was fixed within the allowed tries. For the share codes it also found a further hole that nobody had reported.
+
+**Repeated mistakes**
+
+- **Comments and tests that claim too much.** In the map editor, a comment said a new goal replaces the old one. It did not. Its test was named "a new goal replaces the old one", but first removed the old goal by hand:
+
+  ```js
+  const moved = setTile(setTile(m, 7, 5, '.').map, 2, 3, 'G').map;
+  assert.equal(countTile(moved, 'G'), 1);
+  ```
+
+  In the share codes, a comment said that codes with extra bits were refused. They were accepted.
+- **It cannot see the page.** The first graphics had dark towers on a dark background. The fix for that made the map shrink on a phone held sideways.
+- **Numbers without labels.** On phones, money, lives and wave were three bare numbers at first. In the map editor it later removed the labels of the two size fields to save space.
+
+## 6. Limits
+
+- One run, one project, one judge. Another run could give another score.
+- **Measured:** passes and failures, tries, test results. Minutes are measured too, but the shared GPU affects them.
+- **Opinion:** the level of each task, and whether something looks good.
+- Claude also planned the tasks and designed the interfaces. This shows Qwen4 working under a lead, not alone.
+- Claude made mistakes as well: one impossible brief, one unclear sentence in the specification, and faulty hidden tests for tasks 6, 7 and 8. All were corrected without using up a try.
+- Nobody has listened to the sound yet. It was only checked by numbers.
+- The game is not balanced yet. That is task 16.
+
+## 7. Run it
+
+You need Node.js (tested with version 24). Nothing has to be installed.
+
+```
+node serve.js
+```
+
+Then open `http://localhost:8080`. A phone in the same Wi-Fi can use the address that is printed. Run Qwen4's own tests with `node --test`.
+
+<img src="docs/game-phone.png" alt="The game on a phone" width="300">
