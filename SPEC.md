@@ -155,7 +155,7 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 
 ## 13. Bot (src/bot.js, tools/balance.js)
 - `playBot({ map, seed = 1, skill = 'smart', waves?, money?, lives?, maxTicks = 400000 })` plays one whole game without graphics and returns `{ phase, wave, lives, ticks, towers, game }`. It uses only `game.command` and `game.step`, never changes the state, and is deterministic: same input, same result, and its replay gives `match: true`.
-- Skills: `none` builds nothing. `random` builds random towers at random places. `arrows` builds and upgrades only arrow towers at sensible places. `smart` plays like a good human: covers the path, builds a maze, mixes towers for what comes next, upgrades, builds during waves.
+- Skills: `none` builds nothing. `random` builds random towers at random places. `arrows` builds and upgrades only arrow towers at sensible places. `smart` plays like a good human: covers the path, builds a maze, mixes towers for what comes next (at least 3 kinds in every normal 20-wave game), upgrades, builds during waves.
 - `node tools/balance.js [games]` plays `games` (default 10) seeds for every map and skill, prints one table row per map and skill (wins, average wave reached, average lives left) and then PASS or FAIL for each target. Exit code 0 only if all targets are met.
 - Targets, per map: `none` loses by wave 4. `random` wins at most 10%. `arrows` wins at most 30%. `smart` wins at least 70%. And over all maps, `smart` loses at least 2 lives per won game on average, so the game is not trivial.
 - Speed: one whole `smart` game takes less than 10 seconds on any map.
