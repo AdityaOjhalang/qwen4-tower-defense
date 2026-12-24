@@ -8,7 +8,7 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 | 1 | Seeded random and fixed clock | package.json, src/rng.js, src/clock.js | easy | done (try 1) |
 | 2 | Grid, pathfinding, map check | src/grid.js | medium | done (try 1) |
 | 3 | Towers, enemies, waves, maps data | src/data.js, src/maps.js | easy | done (try 1) |
-| 4 | Effects: armor, slow, poison, heal | src/effects.js | medium | |
+| 4 | Effects: armor, slow, poison, heal | src/effects.js | medium | done (try 1) |
 | 5 | Game core: commands, waves, movement, win/lose | src/game.js, src/enemies.js | hard | |
 | 6 | Combat: targeting, projectiles, splash, chain | src/combat.js, src/game.js | hard | |
 | 7 | Healer, splitter, flyer, boss in the game | src/enemies.js, src/game.js | medium | |
