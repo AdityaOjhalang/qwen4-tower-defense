@@ -1,12 +1,12 @@
 # Can a free local model code? Qwen4 builds a tower defense game
 
-**Status:** running, 14 of 17 tasks finished (Dec 24, 2026).
+**Status:** running, 15 of 17 tasks finished (Dec 24, 2026).
 
 ## 1. Question and answer so far
 
 How well does Qwen4, a free model on a home PC, write real code when a stronger model plans and checks its work?
 
-So far it has finished all 14 tasks, 10 of them on the first try and none needing a rescue. It is strong on clearly described logic, but on hard and visual tasks it often hands in work with real bugs and says it is done, so somebody has to check it.
+So far it has finished all 15 tasks, 10 of them on the first try and none needing a rescue. It is strong on clearly described logic, but on hard and visual tasks it often hands in work with real bugs and says it is done, so somebody has to check it.
 
 ![The game on a PC](docs/game-pc.png)
 
@@ -35,6 +35,8 @@ So far it has finished all 14 tasks, 10 of them on the first try and none needin
 - There was no fixed time limit at first. A limit of 60 minutes per try came later. No try has come close to it.
 - The project was local only until task 15. Until then only accepted work was committed, so the failed first versions of tasks 10, 11, 13 and 14 are described in the scoreboard but are not in the history. From task 15 on, every try is committed.
 - After the first try of task 14 failed, Claude added one stricter check for the reported bugs. No check was made easier.
+- The specification said that the smart bot "mixes towers", without a number. After the first try of task 15 the lead added "at least 3 kinds". The try still counts as failed, because the bot built only one kind on two maps.
+- Before the first try of task 16, the lead added a target (beginners must reach wave 5) and raised its level from medium to hard.
 
 ## 4. Results
 
@@ -42,8 +44,8 @@ So far it has finished all 14 tasks, 10 of them on the first try and none needin
 |---|---|---|---|---|
 | Easy | 3 | 3 | 0 | 0 |
 | Medium | 5 | 4 | 1 | 0 |
-| Hard | 6 | 3 | 3 | 0 |
-| **All** | **14** | **10** | **4** | **0** |
+| Hard | 7 | 3 | 4 | 0 |
+| **All** | **15** | **10** | **5** | **0** |
 
 | # | Task | Level | Passed on try | Minutes, all tries |
 |---|---|---|---|---|
@@ -61,8 +63,8 @@ So far it has finished all 14 tasks, 10 of them on the first try and none needin
 | 12 | Sound made in code | easy | 1 | 9.5* |
 | 13 | Map share codes | hard | 2 | 25.5* |
 | 14 | Map editor | hard | 2 | 14* |
-| 15 | Bot that plays the game | hard | running | |
-| 16 | Balance | medium | open | |
+| 15 | Bot that plays the game | hard | 2 | 37* |
+| 16 | Balance | hard | running | |
 | 17 | Menu, saving, replays in the page | medium | open | |
 
 \* GPU shared with other projects. Every try with its problems is in [SCOREBOARD.md](SCOREBOARD.md).
@@ -84,6 +86,8 @@ So far it has finished all 14 tasks, 10 of them on the first try and none needin
   assert.equal(countTile(moved, 'G'), 1);
   ```
 
+  The bot had the same problem. Its test was named "smart builds a mixed defence", but never looked at which towers were built. On two maps the bot built only snipers.
+
   In the share codes, a comment said that codes with extra bits were refused. They were accepted.
 - **It cannot see the page.** The first graphics had dark towers on a dark background. The fix for that made the map shrink on a phone held sideways.
 - **Numbers without labels.** On phones, money, lives and wave were three bare numbers at first. In the map editor it later removed the labels of the two size fields to save space.
@@ -94,7 +98,7 @@ So far it has finished all 14 tasks, 10 of them on the first try and none needin
 - **Measured:** passes and failures, tries, test results. Minutes are measured too, but the shared GPU affects them.
 - **Opinion:** the level of each task, and whether something looks good.
 - Claude also planned the tasks and designed the interfaces. This shows Qwen4 working under a lead, not alone.
-- Claude made mistakes as well: one impossible brief, one unclear sentence in the specification, and faulty hidden tests for tasks 6, 7 and 8. All were corrected without using up a try.
+- Claude made mistakes as well: one impossible brief, two unclear sentences in the specification, and faulty hidden tests for tasks 6, 7 and 8. All were corrected without using up a try.
 - Nobody has listened to the sound yet. It was only checked by numbers.
 - The game is not balanced yet. That is task 16.
 
