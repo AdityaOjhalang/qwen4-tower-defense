@@ -5,7 +5,7 @@ Contract between modules: `SPEC.md`. Results: `SCOREBOARD.md`. One git commit pe
 
 | # | Task | Files | Level | Status |
 |---|------|-------|-------|--------|
-| 1 | Seeded random and fixed clock | package.json, src/rng.js, src/clock.js | easy | |
+| 1 | Seeded random and fixed clock | package.json, src/rng.js, src/clock.js | easy | done (try 1) |
 | 2 | Grid, pathfinding, map check | src/grid.js | medium | |
 | 3 | Towers, enemies, waves, maps data | src/data.js, src/maps.js | easy | |
 | 4 | Effects: armor, slow, poison, heal | src/effects.js | medium | |
