@@ -1,0 +1,108 @@
+# SPEC - shared facts for every task
+
+Read section 0 plus the sections your task names. Names and shapes here are a contract. Do not change them.
+
+## 0. Rules for all code
+- Plain JavaScript ES modules (`package.json` has `"type": "module"`). No libraries, no installs, no build step.
+- Tests: `node --test` (Node 24), files in `test/*.test.js`, using only `node:test` and `node:assert/strict`.
+- Files in `src/` (but not `src/ui/`) are the engine. They never use the DOM, `Date`, `performance`, timers or `Math.random`.
+- Same map + same seed + same commands at the same ticks = exactly the same result, always.
+- `game.state` is plain JSON-safe data: no class instances, Map, Set, functions, `undefined`, `NaN` or `Infinity`.
+- Units: positions are in cells. The centre of cell (c, r) is x = c + 0.5, y = r + 0.5. c = column, r = row.
+  Speeds are in cells per second. Durations are in ticks. 60 ticks = 1 second.
+- Keep files small and readable (about 300 lines at most).
+
+## 1. rng.js and clock.js
+`src/rng.js`: `class Rng`
+- `new Rng(seed)`: seed is any integer (0 and negative included).
+- `next()`: float, 0 <= x < 1. `int(min, max)`: integer, both ends included, even spread. `pick(array)`: random element.
+- `getState()`: JSON-safe value. `setState(value)`: continues exactly from there.
+
+`src/clock.js`: `class FixedClock` turns real frame time into whole ticks.
+- `new FixedClock({ tickRate = 60, maxTicks = 30 })`
+- `advance(elapsedMs, speed = 1)`: returns how many ticks to run now (integer). The unused part is kept for the next call.
+  No drift: many small calls give the same total as one big one (within 1 tick). At most `maxTicks` per call; time above that is thrown away, not saved up.
+  Negative, NaN or infinite `elapsedMs` counts as 0. `speed` 0 means paused: returns 0 and saves nothing up.
+- `alpha`: 0 <= alpha < 1, how far we are into the next tick (for smooth drawing). `reset()`: forget saved time.
+
+## 2. Map and grid
+A map is plain data: `{ name: 'Meadow', tiles: ['....', '....'] }`. Every string is one row, all the same length.
+Tile characters: `.` ground (walk + build), `_` road (walk, no build), `#` rock (no walk, no build), `~` water (no walk, no build), `S` spawn (walk, no build), `G` goal (walk, no build).
+Limits: 8 to 24 columns, 6 to 16 rows, 1 to 4 spawns, exactly 1 goal, every spawn can walk to the goal, name 1 to 24 characters.
+
+`src/grid.js`:
+- `validateMap(map)`: `{ ok: true }` or `{ ok: false, error: 'text' }`. Never throws, whatever it is given.
+- `class Grid`, `new Grid(map)`: fields `cols`, `rows`, `spawns: [{c, r}]` (row by row, left to right), `goal: {c, r}`.
+- `inBounds(c, r)`, `tile(c, r)` (character, or `null` outside).
+- `isWalkable(c, r)`: walk tile and no tower. `isBuildable(c, r)`: `.` tile and no tower. Both `false` outside the map.
+- `setTower(c, r, present)`: mark or clear a tower, distances update.
+- `dist(c, r)`: number of 4-direction steps to the goal around rocks and towers. `Infinity` if there is no way or the cell cannot be walked.
+- `nextStep(c, r)`: neighbour `{c, r}` with dist one smaller. Ties: right, down, left, up. `null` at the goal or if there is no way.
+- `canPlace(c, r, walkers = [])`: may a tower go here? `walkers` is a list of cells `{c, r}` in use by enemies. True only if the cell is buildable, no walker is on it, and after placing it every spawn and every walker can still reach the goal. It must leave the grid unchanged.
+
+## 3. Data (src/data.js, src/maps.js)
+`TICK_RATE = 60`, `MAX_LEVEL = 3`, `SELL_RATE = 0.7`, `TARGET_MODES = ['first', 'last', 'strongest', 'closest']`, `START = { money, lives: 20 }`.
+
+`TOWERS[type] = { name, desc, color, ground: bool, air: bool, pierce: bool, projectileSpeed, levels: [3 entries] }`
+Level entry: `{ cost, damage, range, cooldown, splash?, slow?: {factor, ticks}, poison?: {dps, ticks}, chain?: {jumps, radius, falloff} }`.
+`levels[0].cost` is the build price, the next ones are upgrade prices. `projectileSpeed: 0` means it hits instantly. `splash` is a radius in cells.
+Types: `arrow` (cheap, ground + air), `cannon` (splash, ground only), `frost` (slow, ground + air), `venom` (poison, ground + air), `sniper` (long range, pierce, instant, ground + air), `tesla` (chain, instant, ground + air).
+
+`ENEMIES[type] = { name, color, hp, speed, armor, flying, bounty, lifeCost, slowResist, size, heal?: {amount, radius, every}, split?: {type, count} }`
+Types: `grunt`, `runner` (fast), `tank` (armor), `flyer` (flying), `healer` (heal), `splitter` (split into `mini`), `mini`, `boss` (much hp, slowResist > 0, lifeCost > 1).
+
+`WAVES`: 20 waves. A wave is a list of groups `{ type, count, gap, delay }`: `count` enemies, the first after `delay` ticks from the wave start, then one every `gap` ticks.
+`enemyHp(type, waveIndex)`: integer, base hp at waveIndex 0, grows with waveIndex. `waveBonus(waveIndex)`: integer money for clearing that wave.
+`src/maps.js`: `MAPS`: at least 3 valid maps, different sizes, at least one with 2 spawns.
+
+## 4. Effects (src/effects.js) - pure functions on one enemy object
+An enemy has at least `{ type, hp, maxHp, slows: [{factor, ticks}], poisons: [{dps, ticks}] }`. Dead means `hp <= 0`. Nothing here changes a dead enemy (return 0).
+- `damage(enemy, amount, { pierce = false } = {})`: hp lost = `max(1, amount - armor)`, or `amount` if pierce. hp never goes below 0. Returns hp really lost.
+- `addSlow(enemy, factor, ticks)`: factor 0.6 = moves at 60% speed. Slows do not multiply. Only the strongest active one counts, but a weaker one that lasts longer takes over when the strong one ends. Entries that can never matter are not kept, so the list stays small.
+- `slowFactor(enemy)`: speed multiplier now, 1 if none. `slowResist` weakens it: `1 - (1 - factor) * (1 - slowResist)`.
+- `addPoison(enemy, dps, ticks)`: stacks add up, at most 5. A 6th replaces the stack with the least total damage left, but only if the new one has more damage left than that.
+- `tickEffects(enemy)`: one tick. Every poison stack deals `dps / 60` (ignores armor), all durations go down by 1, finished ones are removed. A poison of N ticks deals exactly N ticks of damage. Returns hp lost.
+- `heal(enemy, amount)`: never above maxHp. A poisoned enemy gets only half. Returns hp really gained.
+
+## 5. Game (src/game.js, src/enemies.js, src/combat.js)
+`new Game({ map, seed = 1, waves = WAVES, money = START.money, lives = START.lives })`. Fields: `map`, `grid`, `state`, `log`.
+`state`: `{ seed, tick, rng, phase, wave, money, lives, nextId, waves, towers, enemies, projectiles, spawnQueue, stats: { kills, leaks, earned, spent } }`
+- `phase`: `'build'`, `'wave'`, `'won'` or `'lost'`. `wave`: number of waves started so far (0 at first).
+- tower: `{ id, type, c, r, level: 1..3, mode, cooldown (ticks left), spent }`
+- enemy: `{ id, type, hp, maxHp, speed, x, y, c, r, nc, nr, p, slows, poisons, healIn }`
+
+`command(cmd)` returns `{ ok: true, id? }` or `{ ok: false, error: 'text' }`. A refused command changes nothing. Any garbage input is refused, never throws. Accepted ones are added to `log` as `{ tick, cmd }` (a copy).
+- `{ type: 'build', tower, c, r }`: needs money and `grid.canPlace` (walkers: both `(c, r)` and `(nc, nr)` of every ground enemy). New towers use mode `'first'`. Returns the tower id.
+- `{ type: 'upgrade', id }`, `{ type: 'sell', id }` (refund `floor(spent * SELL_RATE)`), `{ type: 'target', id, mode }`.
+- `{ type: 'startWave' }`: only in phase `'build'`.
+- In `'won'` or `'lost'` every command is refused.
+
+`step()` runs one tick and returns a list of events. In `'won'` or `'lost'` it changes nothing and returns `[]`. Order inside a tick:
+1. `tick + 1`. 2. spawn due enemies. 3. move enemies, handle leaks. 4. `tickEffects` on each. 5. healers. 6. towers aim and fire. 7. projectiles move and hit. 8. remove the dead (bounty, splits). 9. lost / wave clear / won.
+
+Enemies: `speed = base speed * (0.95 + 0.1 * rng.next())`, spawn picked by rng if there are several, hp from `enemyHp(type, waveIndex)`.
+Ground enemies walk from cell centre to cell centre along `grid.nextStep`. `p` is 0..1 between (c, r) and (nc, nr). An enemy between two cells finishes that step, then follows the new path. Left-over movement carries into the next step, so speed is exact. It leaks when it reaches the goal centre.
+Flyers go in a straight line to the goal centre, ignore towers and rocks, and never stop anyone from building.
+Leak: `lives - lifeCost` (never below 0), no bounty, no split. At 0 lives: `'lost'`.
+Healers: every `heal.every` ticks, heal every other living enemy within `heal.radius` (not itself).
+Splitters: when killed, `split.count` children appear at the same place on the same path step. Children use the hp of the current wave.
+Wave clear: nothing left to spawn and no enemies left: `waveBonus`, projectiles removed, phase `'build'`, or `'won'` after the last wave.
+
+Combat (`src/combat.js`): range is from the tower's cell centre to the enemy's (x, y).
+- Targets: living, in range, right kind (ground / air). `first` = least way left to the goal, `last` = most, `strongest` = most hp now, `closest` = nearest to the tower. Ties: lowest id. Way left: ground `grid.dist(nc, nr) + (1 - p)`, flyers straight distance.
+- With a target always in range, a tower fires exactly every `cooldown` ticks. A new tower can fire in the next tick.
+- Projectiles fly at `projectileSpeed` and follow their target. Their numbers are fixed when fired; selling or upgrading the tower later changes nothing. If the target is gone, they fly on to its last place: splash ones explode there, others vanish.
+- Splash hits every enemy of the right kind within the radius: `damage * (1 - 0.5 * distance / radius)`. Slow and poison from a splash tower go on all of them.
+- Chain: after the first hit, jump to the nearest enemy not hit yet within `chain.radius` of the last one hit, damage times `falloff` each jump, at most `jumps` jumps.
+- One hit: damage first, then slow and poison.
+
+Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'hit',kind,x,y,radius}` `{type:'chain',points:[{x,y}]}` `{type:'kill',id,enemy,x,y,bounty}` `{type:'leak',id,enemy,x,y,lives}` `{type:'heal',id,x,y,radius}` `{type:'waveClear',wave,bonus}` `{type:'won'}` `{type:'lost'}`. `kind` = tower type, `enemy` = enemy type.
+`hash()`: short string made from the whole state. Equal states give equal hashes, any change gives a different one.
+
+## 6. Save and replay (src/save.js)
+- `saveGame(game)`: string. `loadGame(text)`: `{ ok: true, game }` or `{ ok: false, error }`, never throws. Works at any tick, also in the middle of a wave. The loaded game continues exactly like the original.
+- `exportReplay(game)`: string with everything needed to play it again from tick 0. `runReplay(text)`: `{ ok: true, game, match }` where `match` says whether the final hash is the same, or `{ ok: false, error }`, never throws.
+- `openReplay(text)`: `{ ok: true, player }`. `player.game`, `player.step()` (one tick with the right commands, returns events), `player.done`.
+
+## 7. Map codes (src/mapcode.js)
+- `encodeMap(map)`: string of only `A-Z a-z 0-9 - _`, starts with `TD1-`. `decodeMap(code)`: `{ ok: true, map }` or `{ ok: false, error }`, never throws, never returns an invalid map.
