@@ -106,3 +106,12 @@ Events: `{type:'spawn',id,enemy}` `{type:'shot',tower,kind,x,y,tx,ty}` `{type:'h
 
 ## 7. Map codes (src/mapcode.js)
 - `encodeMap(map)`: string of only `A-Z a-z 0-9 - _`, starts with `TD1-`. `decodeMap(code)`: `{ ok: true, map }` or `{ ok: false, error }`, never throws, never returns an invalid map.
+
+## 8. Page and UI (index.html, style.css, src/ui/)
+- `serve.js`: tiny static server using only Node built-ins. `node serve.js [port]` (default 8080), listens on all addresses so a phone in the same Wi-Fi can open it, prints the addresses. Serves only `index.html`, `style.css` and files in `src/`. Everything else is 404. No way out of the folder.
+- The UI never changes `game.state` itself. It uses `game.command`, `game.step` and reads state and events. `Math.random` and `performance.now` are fine in `src/ui/`.
+- The loop: `requestAnimationFrame` + `FixedClock`. Drawing uses `alpha`, so movement is smooth on every screen.
+- The page fills the window without scrolling on a PC (from 1024 x 640) and on a phone (from 360 x 640, portrait and landscape). The map is as big as possible and sharp on high-dpi screens. Touch targets are at least 40 px. No zoom, scroll or text selection by accident while playing.
+- Element ids: `#game` (the canvas), `#money`, `#lives`, `#wave` (their text contains the number), `#start` (start wave), `#banner` (won / lost message, hidden otherwise), `#again` (play again, inside the banner). Tower buttons: `.tower-btn` with `data-tower="arrow"` and so on; the chosen one has class `selected`; too expensive ones have class `poor`.
+- For checking and debugging: `window.td = { game, cellToClient(c, r), clientToCell(x, y) }`. `game` is always the running game (a getter). `cellToClient` gives the centre of a cell as `{ x, y }` in page pixels, `clientToCell` gives `{ c, r }` or `null` outside the map.
+- Files: `src/ui/main.js` (start, loop, wiring), `src/ui/view.js` (size, cell <-> pixel), `src/ui/render.js` (drawing). Later: `hud.js`, `particles.js`, `sound.js`, `editor.js`, `menu.js`.
